@@ -485,6 +485,10 @@
         const eachPass = (gain, draw) => { for (let a = gain; a > .001; a -= 1) draw(Math.min(1, a)); };
         const gainOf = el => Number(el.value) / 100;
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
+        // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
+        const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
+        const JOY_SPEED = .012;
+        let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
           return { el, c: el.getContext("2d") };
@@ -642,6 +646,10 @@
         }
 
         function render() {
+          const now = performance.now();
+          if (lastFrameTime) frameMs += (Math.min(now - lastFrameTime, 100) - frameMs) * .05;
+          lastFrameTime = now;
+          if (++frameCount % 30 === 0) updateLongevity();
           resizeCanvas();
           const width = canvas.width;
           const height = canvas.height;
@@ -707,13 +715,26 @@
                 applyMatrix(x, matrixFor(k));
                 image = x.canvas;
               }
-              const pos = from === k ? joyPos[`${k}${i ? "b" : "a"}`] : { x: 0, y: 0 };
+              let shiftX = 0, shiftY = 0;
+              if (from === k) {
+                const id = `${k}${i ? "b" : "a"}`, joy = joyPos[id], offset = joyOffset[id];
+                if (offset.reset) {
+                  shiftX = -offset.x;
+                  shiftY = -offset.y;
+                  offset.x = offset.y = 0;
+                  offset.reset = false;
+                } else {
+                  shiftX = joy.x * Math.abs(joy.x) * JOY_SPEED;
+                  shiftY = joy.y * Math.abs(joy.y) * JOY_SPEED;
+                  offset.x += shiftX;
+                  offset.y += shiftY;
+                }
+              }
               eachPass(weights[i] * gainOf(gains[k]), alpha => {
                 c.save();
                 c.globalAlpha = alpha;
                 if (supportsFilter) c.filter = filterFor(k);
-                // Squared response and a small range: the offset repeats every frame in a feedback loop
-                c.translate(width / 2 + pos.x * Math.abs(pos.x) * .04 * width, height / 2 + pos.y * Math.abs(pos.y) * .04 * height);
+                c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
                 c.rotate(angle);
                 c.scale(zoomAmount, zoomAmount);
                 c.drawImage(image, -width / 2, -height / 2, width, height);
@@ -763,22 +784,27 @@
               if (from) M[k - 1][from - 1] += weights[i] * gainOf(gains[k]);
             });
           });
-          let v = [1, 1, 1];
-          const norms = [];
-          for (let n = 0; n < 90; n++) {
-            const next = M.map(row => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
-            const norm = Math.max(...next);
-            norms.push(norm);
-            if (!norm) break;
-            v = next.map(x => x / norm);
+          // Flash an image into Cam 1 for one frame, then follow it through the loops (every stage reads the previous frame)
+          const shown = Number(displaySel.value) - 1;
+          const fps = 1000 / frameMs;
+          const horizon = Math.round(600 * fps);
+          let x = [1, 0, 0];
+          const history = [];
+          let peak = 0;
+          for (let t = 0; t < horizon; t++) {
+            history.push(x[shown]);
+            peak = Math.max(peak, x[shown]);
+            x = M.map(row => row[0] * x[0] + row[1] * x[1] + row[2] * x[2]);
+            if (Math.max(...x) < 1e-6) break;
           }
-          const tail = norms.slice(-3);
-          const rho = tail.every(Boolean) ? Math.pow(tail.reduce((a, b) => a * b, 1), 1 / tail.length) : 0;
           let text;
-          if (rho >= .999) text = "lasts: sustained";
+          if (peak === 0) text = "not shown";
           else {
-            const seconds = rho > 0 ? Math.log(.05) / Math.log(rho) / 60 : 0;
-            text = seconds < .05 ? "lasts: <0.1s" : seconds >= 600 ? "lasts: 10min+" : `lasts ~${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s`;
+            let last = 0;
+            history.forEach((value, t) => { if (value >= .05 * peak) last = t; });
+            const seconds = (last + 1) / fps;
+            if (history.length >= horizon && last >= history.length - 2) text = "lasts: sustained";
+            else text = seconds < .05 ? "lasts: <0.1s" : `lasts ~${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s`;
           }
           stageTag.textContent = `Cam ${displaySel.value} out · ${text}`;
         }
@@ -946,7 +972,7 @@
           joys.forEach(j => {
             const self = Number(wires[j.k][j.i].src.value) === j.k;
             j.pad.hidden = !self;
-            if (!self) { joyPos[j.id].x = 0; joyPos[j.id].y = 0; j.place(); }
+            if (!self) { joyPos[j.id].x = joyPos[j.id].y = 0; joyOffset[j.id].x = joyOffset[j.id].y = 0; joyOffset[j.id].reset = false; j.place(); }
           });
         }
         [["2a", "2A", "tl"], ["2b", "2B", "tr"], ["3a", "3A", "bl"], ["3b", "3B", "br"]].forEach(([id, label, corner]) => {
@@ -972,8 +998,27 @@
             joyPos[id].y = dy * k;
             place();
           };
-          pad.addEventListener("pointerdown", event => { pad.setPointerCapture(event.pointerId); move(event); });
-          pad.addEventListener("pointermove", event => { if (pad.hasPointerCapture(event.pointerId)) move(event); });
+          let down = null;
+          const release = event => {
+            if (!down) return;
+            const tap = performance.now() - down.time < 300 && down.travel < 10;
+            down = null;
+            joyPos[id].x = joyPos[id].y = 0;
+            place();
+            if (tap) joyOffset[id].reset = true;
+          };
+          pad.addEventListener("pointerdown", event => {
+            pad.setPointerCapture(event.pointerId);
+            down = { time: performance.now(), x: event.clientX, y: event.clientY, travel: 0 };
+            move(event);
+          });
+          pad.addEventListener("pointermove", event => {
+            if (!down) return;
+            down.travel = Math.max(down.travel, Math.hypot(event.clientX - down.x, event.clientY - down.y));
+            move(event);
+          });
+          pad.addEventListener("pointerup", release);
+          pad.addEventListener("pointercancel", release);
           stage.append(pad);
           joys.push({ id, place, pad, k, i });
         });
@@ -983,7 +1028,7 @@
         recenter.type = "button";
         recenter.textContent = "Recenter";
         recenter.addEventListener("click", () => {
-          joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; j.place(); });
+          joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; joyOffset[j.id].reset = true; j.place(); });
           zoom.value = "100";
         });
         sourceBar.append(recenter);
