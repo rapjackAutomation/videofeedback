@@ -500,7 +500,7 @@
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
         const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
-        const JOY_SPEED = .02;
+        const JOY_SPEED = .006;
         let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
@@ -1057,9 +1057,9 @@
             knob.style.transform = `translate(${joyPos[id].x * 27}px, ${joyPos[id].y * 27}px)`;
           };
           const move = event => {
-            const r = pad.getBoundingClientRect();
-            const dx = (event.clientX - (r.left + r.width / 2)) / 27;
-            const dy = (event.clientY - (r.top + r.height / 2)) / 27;
+            // Deflection is the drag distance from where the touch started, not the touch position
+            const dx = (event.clientX - down.x) / 27;
+            const dy = (event.clientY - down.y) / 27;
             const len = Math.hypot(dx, dy) || 1;
             const k = Math.min(1, len) / len;
             joyPos[id].x = dx * k;
@@ -1078,7 +1078,6 @@
           pad.addEventListener("pointerdown", event => {
             pad.setPointerCapture(event.pointerId);
             down = { time: performance.now(), x: event.clientX, y: event.clientY, travel: 0 };
-            move(event);
           });
           pad.addEventListener("pointermove", event => {
             if (!down) return;
@@ -1097,7 +1096,6 @@
         recenter.textContent = "Recenter";
         recenter.addEventListener("click", () => {
           joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; joyOffset[j.id].reset = true; j.place(); });
-          zoom.value = "100";
         });
         sourceBar.append(recenter);
         [2, 3].forEach(k => ["a", "b"].forEach((l, i) => {
