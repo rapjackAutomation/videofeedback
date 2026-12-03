@@ -133,6 +133,7 @@
       .camera-glyph svg { width: 25px; height: 25px; }
       .placeholder-content strong { display: block; font-size: 16px; }
       .placeholder-content p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      #tvVideo { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
       #camera { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
       .stage-actions {
@@ -216,7 +217,7 @@
       .stage-wrap:fullscreen, .stage-wrap.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 10px; }
       .stage-wrap:fullscreen .stage-overlay, .stage-wrap.is-fullscreen .stage-overlay { left: 10px; right: 10px; bottom: 10px; border-radius: 0 0 14px 14px; }
       .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { height: 100%; max-height: none; min-height: 0; border-radius: 14px; }
-      .stage-wrap.controls-hidden .stage-top, .stage-wrap.controls-hidden .stage-overlay, .stage-wrap.controls-hidden .stage-tag, .stage-wrap.controls-hidden #fullscreenButton, .stage-wrap.controls-hidden #flipButton { display: none; }
+      .stage-wrap.controls-hidden .stage-top, .stage-wrap.controls-hidden .stage-overlay, .stage-wrap.controls-hidden .stage-tag, .stage-wrap.controls-hidden #fullscreenButton, .stage-wrap.controls-hidden #tvButton, .stage-wrap.controls-hidden #flipButton { display: none; }
       .stage-wrap.controls-hidden .stage-actions { justify-content: flex-end; }
       #hideButton[aria-pressed="true"] { background: var(--lime); color: #17190f; }
       .joy[hidden] { display: none; }
@@ -324,8 +325,12 @@
         <section class="stage" id="stage" aria-label="Camera preview">
           <canvas id="output" aria-label="Live camera feedback preview"></canvas>
           <video id="camera" autoplay muted playsinline></video>
+          <video id="tvVideo" autoplay muted playsinline x-webkit-airplay="allow"></video>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
+            <button class="icon-button" id="tvButton" type="button" aria-label="Send to TV" title="Send to TV">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2"/><path d="M12 14l5 6H7z"/></svg>
+            </button>
             <button class="icon-button" id="hideButton" type="button" aria-label="Hide controls" aria-pressed="false" title="Hide controls">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
             </button>
@@ -1070,6 +1075,19 @@
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         function syncFullscreenUI() {}
         rollSens.addEventListener("input", () => { $("#rollValue").textContent = `${rollSens.value}%`; });
+        // Experimental: AirPlay / Cast a video element fed by the live canvas, so the TV shows only the image
+        $("#tvButton").addEventListener("click", async () => {
+          const tv = $("#tvVideo");
+          try {
+            if (!tv.srcObject) tv.srcObject = canvas.captureStream(30);
+            await tv.play();
+            if (tv.webkitShowPlaybackTargetPicker) tv.webkitShowPlaybackTargetPicker();
+            else if (tv.remote) await tv.remote.prompt();
+            else throw new Error("This browser can't send video to a TV");
+          } catch (error) {
+            status.textContent = `TV: ${error.message || error.name}`;
+          }
+        });
         $("#hideButton").addEventListener("click", event => {
           const hidden = stageWrap.classList.toggle("controls-hidden");
           event.currentTarget.setAttribute("aria-pressed", String(hidden));
