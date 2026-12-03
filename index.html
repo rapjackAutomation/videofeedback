@@ -133,8 +133,7 @@
       .camera-glyph svg { width: 25px; height: 25px; }
       .placeholder-content strong { display: block; font-size: 16px; }
       .placeholder-content p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-      #tvVideo { display: none; }
-      #tvVideo.on { display: block; position: fixed; left: 8px; bottom: 8px; z-index: 60; width: 72px; border-radius: 8px; pointer-events: none; }
+      #tvButton[aria-pressed="true"] { background: var(--lime); color: #17190f; }
       #camera { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
       .stage-actions {
@@ -326,10 +325,9 @@
         <section class="stage" id="stage" aria-label="Camera preview">
           <canvas id="output" aria-label="Live camera feedback preview"></canvas>
           <video id="camera" autoplay muted playsinline></video>
-          <video id="tvVideo" autoplay muted playsinline x-webkit-airplay="allow"></video>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
-            <button class="icon-button" id="tvButton" type="button" aria-label="Send to TV" title="Send to TV">
+            <button class="icon-button" id="tvButton" type="button" aria-label="Send to a viewer" aria-pressed="false" title="Send image to a viewer on another device">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-2"/><path d="M12 14l5 6H7z"/></svg>
             </button>
             <button class="icon-button" id="hideButton" type="button" aria-label="Hide controls" aria-pressed="false" title="Hide controls">
@@ -520,6 +518,8 @@
         const prev1 = makeLayer(), prev2 = makeLayer(), prev3 = makeLayer();
         const layers = [cam1, cam2, cam3, prev1, prev2, prev3];
         let rollDeg = 0, rollTarget = 0;
+        let uprightDeg = 0, uprightTarget = 0;
+        let demoRoll = 0;
         let stream = null;
         let facingMode = "user";
         let animationFrame = 0;
@@ -677,8 +677,9 @@
           const width = canvas.width;
           const height = canvas.height;
           rollDeg += (rollTarget - rollDeg) * .2;
+          uprightDeg += (((uprightTarget - uprightDeg + 540) % 360) - 180) * .35;
           // The rotation repeats every frame in a feedback loop, so only a fraction of the tilt is applied per frame
-          const angle = Math.sign(rollDeg) * Math.max(Math.abs(rollDeg) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
+          const angle = Math.sign(rollDeg + demoRoll) * Math.max(Math.abs(rollDeg + demoRoll) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -713,6 +714,21 @@
             } else {
               c1.filter = filterFor(1);
               draw = () => drawImageCover(c1, drawable[0], drawable[1], drawable[2], width, height);
+            }
+            if (choice === "camera" && Math.abs(uprightDeg) > .5) {
+              // Counter-rotate about the center, scaled up so the corners stay covered
+              const a = uprightDeg * Math.PI / 180, ratio = Math.max(width / height, height / width);
+              const fill = Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)) * ratio;
+              const flat = draw;
+              draw = () => {
+                c1.save();
+                c1.translate(width / 2, height / 2);
+                c1.rotate(-a);
+                c1.scale(fill, fill);
+                c1.translate(-width / 2, -height / 2);
+                flat();
+                c1.restore();
+              };
             }
             eachPass(gainOf(level1), alpha => { c1.globalAlpha = alpha; draw(); });
             c1.restore();
@@ -857,6 +873,12 @@
           if (event.gamma == null) return;
           const portrait = !window.matchMedia("(orientation: landscape)").matches;
           rollTarget = portrait ? event.gamma : event.beta;
+          if (event.beta == null) return;
+          // Where world-up points in the screen plane, so a camera frame can be counter-rotated to stay upright
+          const b = event.beta * Math.PI / 180, g = event.gamma * Math.PI / 180;
+          const screenAngle = screen.orientation?.angle ?? window.orientation ?? 0;
+          const tilt = Math.atan2(-Math.sin(g) * Math.cos(b), Math.sin(b)) * 180 / Math.PI - screenAngle;
+          uprightTarget = ((tilt + 540) % 360) - 180;
         }
 
         // Works on Android Chrome (full screen only); iOS Safari doesn't allow locking.
@@ -1067,6 +1089,67 @@
           joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; joyOffset[j.id].reset = true; j.place(); });
         });
         sourceBar.append(recenter);
+
+        // Demo: random-walk the controls toward new targets until stopped
+        const demoButton = document.createElement("button");
+        demoButton.type = "button";
+        demoButton.textContent = "Demo";
+        demoButton.setAttribute("aria-pressed", "false");
+        sourceBar.append(demoButton);
+        let demoTimer = null, demoTarget = null, demoNextPick = 0, demoNextSource = 0;
+        const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+        const approach = (el, target, rate) => { el.value = String(Number(el.value) + (target - Number(el.value)) * rate); };
+        function demoPick(now) {
+          demoTarget = {
+            zoom: rand(96, 114), mix2: rand(25, 75), mix3: rand(25, 75), gain2: rand(95, 150), gain3: rand(95, 150),
+            roll: rand(-40, 40), joys: Object.fromEntries(joys.map(j => [j.id, { x: rand(-1, 1) * .8, y: rand(-1, 1) * .8 }]))
+          };
+          [1, 2, 3].forEach(n => {
+            if (Math.random() > .35) return;
+            const keys = [null, ...Object.keys(FILTERS)];
+            const key = keys[Math.floor(Math.random() * keys.length)];
+            const buttons = document.querySelectorAll(".filter-panel")[n - 1]?.querySelectorAll("button");
+            buttons && [...buttons].find(b => b.dataset.key === (key || ""))?.click();
+          });
+          demoNextPick = now + rand(2500, 6000);
+        }
+        function demoStep() {
+          const now = performance.now();
+          if (!demoTarget || now > demoNextPick) demoPick(now);
+          approach(zoom, demoTarget.zoom, .03);
+          approach(mixes[2], demoTarget.mix2, .03);
+          approach(mixes[3], demoTarget.mix3, .03);
+          approach(gains[2], demoTarget.gain2, .03);
+          approach(gains[3], demoTarget.gain3, .03);
+          demoRoll += (demoTarget.roll - demoRoll) * .03;
+          joys.forEach(j => {
+            const target = demoTarget.joys[j.id];
+            joyPos[j.id].x += (target.x - joyPos[j.id].x) * .05;
+            joyPos[j.id].y += (target.y - joyPos[j.id].y) * .05;
+            j.place();
+          });
+          // Now and then feed fresh content into Cam 1 so there is always something new to develop
+          if (now > demoNextSource) {
+            demoNextSource = now + rand(8000, 16000);
+            const keys = ["camera", "cam3", ...Object.keys(library)];
+            cam1src.value = cam1src.dataset.last = keys[Math.floor(Math.random() * keys.length)];
+            syncSourceButtons();
+          }
+        }
+        demoButton.addEventListener("click", () => {
+          const on = demoTimer === null;
+          if (on) {
+            demoTarget = null;
+            demoNextSource = performance.now() + 4000;
+            demoTimer = setInterval(demoStep, 100);
+          } else {
+            clearInterval(demoTimer);
+            demoTimer = null;
+            demoRoll = 0;
+            joys.forEach(j => { joyPos[j.id].x = joyPos[j.id].y = 0; j.place(); });
+          }
+          demoButton.setAttribute("aria-pressed", String(on));
+        });
         [2, 3].forEach(k => ["a", "b"].forEach((l, i) => {
           wires[k][i].src.addEventListener("change", drawDiagram);
         }));
@@ -1076,33 +1159,47 @@
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         function syncFullscreenUI() {}
         rollSens.addEventListener("input", () => { $("#rollValue").textContent = `${rollSens.value}%`; });
-        // Experimental: AirPlay / Cast a video element fed by the live canvas, so the TV shows only the image
-        $("#tvButton").addEventListener("click", async () => {
-          const tv = $("#tvVideo");
+        // Send the live image to a viewer page (view.html) on another device over WebRTC; controls stay here
+        const tvButton = $("#tvButton");
+        let tvPeer = null;
+        function loadPeerJs() {
+          if (window.Peer) return Promise.resolve();
+          return new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js";
+            script.integrity = "sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR";
+            script.crossOrigin = "anonymous";
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("couldn't load the connection library"));
+            document.head.append(script);
+          });
+        }
+        function stopViewer(message) {
+          if (tvPeer) tvPeer.destroy();
+          tvPeer = null;
+          tvButton.setAttribute("aria-pressed", "false");
+          status.textContent = message;
+        }
+        tvButton.addEventListener("click", async () => {
+          if (tvPeer) { stopViewer("Stopped sending to the viewer."); return; }
+          const entered = prompt("Open view.html on your PC or TV browser and enter the code it shows:");
+          const code = (entered || "").trim().toUpperCase();
+          if (!code) return;
           try {
-            if (!tv.srcObject) {
-              const stream = canvas.captureStream(30);
-              // AirPlay can refuse video-only streams, so add a silent audio track
-              const audio = new AudioContext();
-              const gain = audio.createGain();
-              gain.gain.value = 0;
-              const sink = audio.createMediaStreamDestination();
-              const osc = audio.createOscillator();
-              osc.connect(gain);
-              gain.connect(sink);
-              osc.start();
-              audio.resume();
-              sink.stream.getAudioTracks().forEach(track => stream.addTrack(track));
-              tv.srcObject = stream;
-            }
-            tv.classList.add("on");
-            tv.muted = false;
-            await tv.play();
-            if (tv.webkitShowPlaybackTargetPicker) tv.webkitShowPlaybackTargetPicker();
-            else if (tv.remote) await tv.remote.prompt();
-            else throw new Error("This browser can't send video to a TV");
+            await loadPeerJs();
+            const options = JSON.parse(localStorage.getItem("loopPeerOptions") || "{}");
+            const peer = tvPeer = new Peer(options);
+            status.textContent = "Connecting to the viewer…";
+            peer.on("open", () => {
+              const call = peer.call(`loopfb-${code}`, canvas.captureStream(30));
+              call.on("close", () => stopViewer("Viewer disconnected."));
+              call.on("error", error => stopViewer(`Viewer: ${error.type || error.message}`));
+              tvButton.setAttribute("aria-pressed", "true");
+              status.textContent = "Sending to the viewer.";
+            });
+            peer.on("error", error => stopViewer(error.type === "peer-unavailable" ? "No viewer with that code." : `Viewer: ${error.type || error.message}`));
           } catch (error) {
-            status.textContent = `TV: ${error.message || error.name}`;
+            stopViewer(`Viewer: ${error.message}`);
           }
         });
         $("#hideButton").addEventListener("click", event => {

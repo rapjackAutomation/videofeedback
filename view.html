@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Loop viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; color: #f5f4f1; font-family: system-ui, sans-serif; overflow: hidden; }
+      video { width: 100%; height: 100%; object-fit: contain; background: #000; }
+      #info { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; padding: 20px; }
+      #info[hidden] { display: none; }
+      #code { font-size: clamp(48px, 14vw, 160px); font-weight: 800; letter-spacing: .12em; color: #c6f24a; }
+      p { margin: 0; color: #aaa; font-size: 18px; }
+    </style>
+  </head>
+  <body>
+    <video id="video" autoplay muted playsinline></video>
+    <div id="info">
+      <p>On your phone, tap the TV button in Loop and enter this code</p>
+      <div id="code">······</div>
+      <p id="note">Connecting…</p>
+    </div>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" integrity="sha384-nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR" crossorigin="anonymous"></script>
+    <script>
+      const video = document.querySelector("#video");
+      const info = document.querySelector("#info");
+      const note = document.querySelector("#note");
+      const options = JSON.parse(localStorage.getItem("loopPeerOptions") || "{}");
+      const alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const makeCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => alphabet[n % alphabet.length]).join("");
+
+      function start() {
+        const code = makeCode();
+        const peer = new Peer(`loopfb-${code}`, options);
+        peer.on("open", () => {
+          document.querySelector("#code").textContent = code;
+          note.textContent = "Waiting for your phone…";
+        });
+        peer.on("call", call => {
+          call.answer();
+          call.on("stream", stream => {
+            video.srcObject = stream;
+            video.play().catch(() => {});
+            info.hidden = true;
+          });
+          call.on("close", () => { info.hidden = false; note.textContent = "Disconnected. Waiting for your phone…"; });
+        });
+        // A taken code or dropped broker connection: pick a fresh code
+        peer.on("error", error => {
+          note.textContent = `Connection problem (${error.type}). Retrying…`;
+          peer.destroy();
+          setTimeout(start, 2000);
+        });
+      }
+
+      video.addEventListener("click", () => document.documentElement.requestFullscreen?.());
+      start();
+    </script>
+  </body>
+</html>
