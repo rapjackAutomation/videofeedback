@@ -198,6 +198,9 @@
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
       .stage-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
       .stage-slider { display: grid; grid-template-columns: 64px 1fr; align-items: center; color: #d6d5dc; font-size: 11px; }
+      .wire-mix { display: grid; gap: 4px; min-width: 0; }
+      .mix-row { display: grid; grid-template-columns: 40px 76px minmax(0, 1fr) 76px; gap: 6px; align-items: center; color: #d6d5dc; font-size: 11px; }
+      .mix-row select { min-width: 0; min-height: 28px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
       .source-bar { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
       .stage-wrap:fullscreen .source-bar, .stage-wrap.is-fullscreen .source-bar { flex-wrap: nowrap; overflow-x: auto; }
       .stage-wrap:fullscreen .source-bar button, .stage-wrap.is-fullscreen .source-bar button { flex: none; padding: 4px 9px; font-size: 10px; }
@@ -206,7 +209,7 @@
       .source-bar button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
       .stage-wrap:fullscreen, .stage-wrap.is-fullscreen {
         position: fixed; inset: 0; z-index: 50; padding: 10px;
-        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 4px; overflow: hidden;
+        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: 4px; overflow: hidden;
       }
       .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; min-height: 0; border-radius: 14px; }
       .joy[hidden] { display: none; }
@@ -232,7 +235,7 @@
       .wire-editor { margin-bottom: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,.25); }
       .wire-editor svg { display: block; width: 100%; height: auto; }
       .wire-row select { width: 100%; }
-      .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+      .button-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
       .topbar { margin-bottom: 12px; }
       .primary-button, .record-button {
         min-height: 50px;
@@ -294,13 +297,9 @@
       <main>
         <section class="topbar" aria-label="Camera start">
           <div class="button-row">
-            <button class="primary-button" id="cameraButton" type="button">
-              <svg id="cameraButtonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 10 5-3v10l-5-3"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>
-              <span id="cameraButtonLabel">Start camera</span>
-            </button>
             <button class="record-button" id="recordButton" type="button" disabled><span class="record-indicator"></span><span id="recordLabel">Record</span></button>
           </div>
-          <p class="status" id="status" role="status" aria-live="polite">For camera access, open this page over HTTPS.</p>
+          <p class="status" id="status" role="status" aria-live="polite">Starting…</p>
         </section>
 
         <section class="intro">
@@ -312,15 +311,6 @@
         <section class="stage" id="stage" aria-label="Camera preview">
           <canvas id="output" aria-label="Live camera feedback preview"></canvas>
           <video id="camera" autoplay muted playsinline></video>
-          <div class="stage-placeholder" id="placeholder">
-            <div class="placeholder-content">
-              <div class="camera-glyph" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h-4L8.5 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5L14 5Z"/><circle cx="12" cy="13" r="3.5"/></svg>
-              </div>
-              <strong>Your camera, reimagined.</strong>
-              <p>Start the camera and allow access when your browser asks. Your video stays on this device.</p>
-            </div>
-          </div>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
             <button class="icon-button" id="fullscreenButton" type="button" aria-label="Full screen" title="Full screen">
@@ -332,6 +322,10 @@
           </div>
         </section>
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
+        <div class="wire-mix" id="wireMix">
+          <div class="mix-row"><span>Cam 2</span><select id="src2a" aria-label="Cam 2 input A"><option value="0">—</option><option value="1" selected>Cam 1</option><option value="2">Cam 2</option><option value="3">Cam 3</option></select><input id="mix2" type="range" min="0" max="100" value="50" aria-label="Cam 2 mix between input A and B"><select id="src2b" aria-label="Cam 2 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select></div>
+          <div class="mix-row"><span>Cam 3</span><select id="src3a" aria-label="Cam 3 input A"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select><input id="mix3" type="range" min="0" max="100" value="50" aria-label="Cam 3 mix between input A and B"><select id="src3b" aria-label="Cam 3 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2">Cam 2</option><option value="3" selected>Cam 3</option></select></div>
+        </div>
         <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         </div>
 
@@ -347,40 +341,8 @@
             <svg id="wireDiagram" viewBox="0 0 300 130" role="img" aria-label="Camera wiring diagram"></svg>
           </div>
           <div class="slider-row wire-row">
-            <span class="slider-label"><span>Cam 2 input A</span><span class="slider-value" id="gain2aValue">100%</span></span>
-            <div class="filter-line">
-              <select id="src2a" aria-label="Cam 2 input A source"><option value="0">— none</option><option value="1" selected>Cam 1 out</option><option value="2">Cam 2 out</option><option value="3">Cam 3 out</option></select>
-              <input id="gain2a" type="range" min="0" max="100" value="100" aria-label="Cam 2 input A level">
-            </div>
-          </div>
-          <div class="slider-row wire-row">
-            <span class="slider-label"><span>Cam 2 input B</span><span class="slider-value" id="gain2bValue">45%</span></span>
-            <div class="filter-line">
-              <select id="src2b" aria-label="Cam 2 input B source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2" selected>Cam 2 out</option><option value="3">Cam 3 out</option></select>
-              <input id="gain2b" type="range" min="0" max="100" value="45" aria-label="Cam 2 input B level">
-            </div>
-          </div>
-          <div class="slider-row wire-row">
-            <span class="slider-label"><span>Cam 3 input A</span><span class="slider-value" id="gain3aValue">100%</span></span>
-            <div class="filter-line">
-              <select id="src3a" aria-label="Cam 3 input A source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2" selected>Cam 2 out</option><option value="3">Cam 3 out</option></select>
-              <input id="gain3a" type="range" min="0" max="100" value="100" aria-label="Cam 3 input A level">
-            </div>
-          </div>
-          <div class="slider-row wire-row">
-            <span class="slider-label"><span>Cam 3 input B</span><span class="slider-value" id="gain3bValue">45%</span></span>
-            <div class="filter-line">
-              <select id="src3b" aria-label="Cam 3 input B source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2">Cam 2 out</option><option value="3" selected>Cam 3 out</option></select>
-              <input id="gain3b" type="range" min="0" max="100" value="45" aria-label="Cam 3 input B level">
-            </div>
-          </div>
-          <div class="slider-row wire-row">
             <span class="slider-label"><span>Display shows</span></span>
             <select id="display" aria-label="Display output"><option value="1">Cam 1 out</option><option value="2">Cam 2 out</option><option value="3" selected>Cam 3 out</option></select>
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="roll"><span>Device roll → input rotation (cams 2 &amp; 3)</span><span class="slider-value" id="rollValue">100%</span></label>
-            <input id="roll" type="range" min="0" max="200" value="100" aria-label="Roll sensitivity">
           </div>
           <div class="slider-row wire-row">
             <span class="slider-label"><span>Cam 1 source</span></span>
@@ -406,9 +368,6 @@
         const canvas = document.querySelector("#output");
         const ctx = canvas.getContext("2d", { alpha: false });
         const stage = document.querySelector("#stage");
-        const placeholder = document.querySelector("#placeholder");
-        const cameraButton = document.querySelector("#cameraButton");
-        const cameraButtonLabel = document.querySelector("#cameraButtonLabel");
         const flipButton = document.querySelector("#flipButton");
         const recordButton = document.querySelector("#recordButton");
         const recordLabel = document.querySelector("#recordLabel");
@@ -416,16 +375,18 @@
         const livePill = document.querySelector("#livePill");
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
-        const roll = $("#roll");
+        const ROLL_SENSITIVITY = .5;
+        const displaySel = $("#display");
+        const stageTag = $("#stageTag");
         const zoom = $("#zoom");
         const stageWrap = $("#stageWrap");
         const fullscreenButton = $("#fullscreenButton");
-        const displaySel = $("#display");
-        const stageTag = $("#stageTag");
+        const mixes = { 2: $("#mix2"), 3: $("#mix3") };
         const wires = {
-          2: ["a", "b"].map(k => ({ src: $(`#src2${k}`), gain: $(`#gain2${k}`) })),
-          3: ["a", "b"].map(k => ({ src: $(`#src3${k}`), gain: $(`#gain3${k}`) }))
+          2: ["a", "b"].map(k => ({ src: $(`#src2${k}`) })),
+          3: ["a", "b"].map(k => ({ src: $(`#src3${k}`) }))
         };
+        const weightsFor = k => { const m = Number(mixes[k].value) / 100; return [1 - m, m]; };
         const thumbs = [1, 2, 3].map(n => $(`#thumb${n}`));
         const FILTERS = {
           hue: ["Hue spin", v => `hue-rotate(${v * 3.6}deg)`],
@@ -598,12 +559,11 @@
         }
 
         function render() {
-          if (!stream) return;
           resizeCanvas();
           const width = canvas.width;
           const height = canvas.height;
           rollDeg += (rollTarget - rollDeg) * .2;
-          const angle = rollDeg * Number(roll.value) / 100 * Math.PI / 180;
+          const angle = rollDeg * ROLL_SENSITIVITY * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -641,13 +601,14 @@
             c.fillStyle = "#000";
             c.fillRect(0, 0, width, height);
             c.globalCompositeOperation = "lighter";
-            wires[k].forEach(({ src, gain }, i) => {
+            const weights = weightsFor(k);
+            wires[k].forEach(({ src }, i) => {
               const from = Number(src.value);
               if (!from) return;
               const image = snapshot[from];
               const pos = from === k ? joyPos[`${k}${i ? "b" : "a"}`] : { x: 0, y: 0 };
               c.save();
-              c.globalAlpha = Number(gain.value) / 100;
+              c.globalAlpha = weights[i];
               c.filter = filterFor(k);
               c.translate(width / 2 + pos.x * width / 2, height / 2 + pos.y * height / 2);
               c.rotate(angle);
@@ -685,21 +646,44 @@
             svg += `<rect x="208" y="${y - 22}" width="80" height="44" rx="7" fill="#1c1d26" stroke="#555"/><text x="248" y="${y + 4}" fill="#eee" font-size="10" text-anchor="middle">Cam ${k} in</text>`;
           });
           $("#wireDiagram").innerHTML = svg;
-          stageTag.textContent = `Cam ${displaySel.value} out`;
+          updateLongevity();
         }
 
-        function stopStream() {
-          cancelAnimationFrame(animationFrame);
+        function updateLongevity() {
+          const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+          if (cam1src.value === "cam3") M[0][2] = Number(level1.value) / 100;
+          [2, 3].forEach(k => {
+            const weights = weightsFor(k);
+            wires[k].forEach(({ src }, i) => {
+              const from = Number(src.value);
+              if (from) M[k - 1][from - 1] += weights[i];
+            });
+          });
+          let v = [1, 1, 1];
+          const norms = [];
+          for (let n = 0; n < 90; n++) {
+            const next = M.map(row => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+            const norm = Math.max(...next);
+            norms.push(norm);
+            if (!norm) break;
+            v = next.map(x => x / norm);
+          }
+          const tail = norms.slice(-3);
+          const rho = tail.every(Boolean) ? Math.pow(tail.reduce((a, b) => a * b, 1), 1 / tail.length) : 0;
+          let text;
+          if (rho >= .999) text = "lasts: sustained";
+          else {
+            const seconds = rho > 0 ? Math.log(.05) / Math.log(rho) / 60 : 0;
+            text = seconds < .05 ? "lasts: <0.1s" : seconds >= 600 ? "lasts: 10min+" : `lasts ~${seconds < 10 ? seconds.toFixed(1) : Math.round(seconds)}s`;
+          }
+          stageTag.textContent = `Cam ${displaySel.value} out · ${text}`;
+        }
+
+        function stopCamera() {
           if (stream) stream.getTracks().forEach(track => track.stop());
           stream = null;
           video.srcObject = null;
-          placeholder.hidden = false;
           flipButton.disabled = true;
-          recordButton.disabled = true;
-          cameraButtonLabel.textContent = "Start camera";
-          livePill.dataset.state = "off";
-          liveLabel.textContent = "Camera off";
-          canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
         }
 
         function onOrientation(event) {
@@ -708,28 +692,30 @@
           rollTarget = portrait ? event.gamma : event.beta;
         }
 
-        async function enableRoll() {
-          try {
-            if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-              if (await DeviceOrientationEvent.requestPermission() !== "granted") return false;
-            }
-            window.removeEventListener("deviceorientation", onOrientation);
-            window.addEventListener("deviceorientation", onOrientation);
-            return true;
-          } catch {
-            return false;
+        function listenForRoll() {
+          window.removeEventListener("deviceorientation", onOrientation);
+          window.addEventListener("deviceorientation", onOrientation);
+        }
+
+        // iOS only allows motion access from a user gesture, so ask on the first tap there.
+        function enableRoll() {
+          if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+            window.addEventListener("pointerdown", async () => {
+              try {
+                if (await DeviceOrientationEvent.requestPermission() === "granted") listenForRoll();
+              } catch {}
+            }, { once: true });
+          } else {
+            listenForRoll();
           }
         }
 
         async function startCamera() {
           if (!navigator.mediaDevices?.getUserMedia) {
-            setStatus("Camera access needs a recent browser and a secure HTTPS page.", true);
+            cameraUnavailable("Camera access needs a recent browser and a secure HTTPS page. Pick an image as Cam 1's source.");
             return;
           }
-          cameraButton.disabled = true;
-          cameraButtonLabel.textContent = "Opening camera…";
-          setStatus("Waiting for camera permission…");
-          const rollOk = await enableRoll();
+          stopCamera();
           try {
             stream = await navigator.mediaDevices.getUserMedia({
               audio: false,
@@ -737,26 +723,26 @@
             });
             video.srcObject = stream;
             await video.play();
-            placeholder.hidden = true;
             flipButton.disabled = false;
-            recordButton.disabled = !canvas.captureStream || !window.MediaRecorder;
-            cameraButtonLabel.textContent = "Stop camera";
-            livePill.dataset.state = "live";
-            liveLabel.textContent = "Live";
-            setStatus((recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Tilt your device sideways to rotate cams 2 and 3.") + (rollOk ? "" : " Roll sensor unavailable."));
-            clearLayers();
-            render();
+            setStatus("Camera is live. Tilt your device sideways to rotate cams 2 and 3.");
           } catch (error) {
-            stopStream();
+            stopCamera();
             const messages = {
-              NotAllowedError: "Camera permission was blocked. Allow camera access in your browser settings, then try again.",
-              NotFoundError: "No camera was found on this device.",
-              NotReadableError: "The camera is already in use by another app."
+              NotAllowedError: "Camera permission was blocked. Allow camera access in your browser settings and reload, or use an image as Cam 1's source.",
+              NotFoundError: "No camera was found on this device. Using an image as Cam 1's source.",
+              NotReadableError: "The camera is already in use by another app. Using an image as Cam 1's source."
             };
-            setStatus(messages[error.name] || "Couldn't open the camera. Check browser permissions and try again.", true);
-          } finally {
-            cameraButton.disabled = false;
+            cameraUnavailable(messages[error.name] || "Couldn't open the camera. Using an image as Cam 1's source.");
           }
+        }
+
+        function cameraUnavailable(message) {
+          if (cam1src.value === "camera") {
+            cam1src.value = "pineapple";
+            cam1src.dataset.last = "pineapple";
+            syncSourceButtons();
+          }
+          setStatus(message, true);
         }
 
         function stopRecording() {
@@ -767,7 +753,7 @@
         }
 
         function startRecording() {
-          if (!stream || !window.MediaRecorder) return;
+          if (!window.MediaRecorder || !canvas.captureStream) return;
           try {
             const recordingStream = canvas.captureStream(30);
             const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"]
@@ -792,9 +778,9 @@
               recording = null;
               recordButton.classList.remove("is-recording");
               recordLabel.textContent = "Record";
-              recordButton.disabled = !stream;
-              livePill.dataset.state = stream ? "live" : "off";
-              liveLabel.textContent = stream ? "Live" : "Camera off";
+              recordButton.disabled = false;
+              livePill.dataset.state = "live";
+              liveLabel.textContent = "Live";
               setStatus("Clip saved to your device.");
             };
             recording.start();
@@ -808,20 +794,9 @@
           }
         }
 
-        cameraButton.addEventListener("click", () => {
-          if (stream) {
-            if (recording?.state === "recording") stopRecording();
-            stopStream();
-            setStatus("Camera stopped. Your video was not uploaded.");
-          } else {
-            startCamera();
-          }
-        });
-
         flipButton.addEventListener("click", async () => {
           if (!stream) return;
           facingMode = facingMode === "user" ? "environment" : "user";
-          stopStream();
           await startCamera();
         });
 
@@ -832,7 +807,6 @@
 
         const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
         bind(level1, $("#level1Value"), v => `${v}%`);
-        bind(roll, $("#rollValue"), v => `${v}%`);
         [1, 2, 3].forEach(n => {
           const panel = document.createElement("div");
           panel.className = "filter-panel";
@@ -911,16 +885,17 @@
         });
         sourceBar.append(recenter);
         [2, 3].forEach(k => ["a", "b"].forEach((l, i) => {
-          bind(wires[k][i].gain, $(`#gain${k}${l}Value`), v => `${v}%`);
           wires[k][i].src.addEventListener("change", drawDiagram);
         }));
         displaySel.addEventListener("change", drawDiagram);
+        [mixes[2], mixes[3], level1, cam1src].forEach(el => el.addEventListener("input", updateLongevity));
+        cam1src.addEventListener("change", updateLongevity);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         const filterPanels = $("#filterPanels");
         const filterHome = filterPanels.parentElement;
         function syncFullscreenUI() {
           const on = stageWrap.classList.contains("is-fullscreen") || fsElement() === stageWrap;
-          if (on) stageWrap.insertBefore(filterPanels, stageWrap.querySelector(".zoom-row"));
+          if (on) stageWrap.append(filterPanels);
           else filterHome.append(filterPanels);
         }
         document.addEventListener("fullscreenchange", syncFullscreenUI);
@@ -948,9 +923,18 @@
         drawDiagram();
         syncSourceButtons();
         new ResizeObserver(resizeCanvas).observe(stage);
+        recordButton.disabled = !canvas.captureStream || !window.MediaRecorder;
+        livePill.dataset.state = "live";
+        liveLabel.textContent = "Live";
+        resizeCanvas();
+        clearLayers();
+        render();
+        enableRoll();
+        startCamera();
         window.addEventListener("pagehide", () => {
           if (recording?.state === "recording") recording.stop();
-          stopStream();
+          cancelAnimationFrame(animationFrame);
+          stopCamera();
         });
       })();
     </script>
