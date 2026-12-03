@@ -15,9 +15,10 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 ## Use
 
 - Tap **Start camera** and allow the browser's camera permission prompt.
-- The camera is **Cam 1**. **Cam 2** blends Cam 1 with Cam 2's own previous frames; **Cam 3** blends Cam 2 with Cam 3's own previous frames. The display and recording show Cam 3.
-- Tilt (roll) your device to rotate how Cam 2 re-samples its image (allow motion access on iOS; adjust with the roll slider).
-- Each path has its own filter and color shift.
+- The camera is **Cam 1**. Use the **Wiring** editor to choose up to two inputs (Cam 1, 2 or 3 outputs, including a camera's own past frame) for **Cam 2** and **Cam 3**, each with a level slider. Inputs are combined by adding pixel colors. Cam 2 and Cam 3 outputs start black.
+- Choose which camera output the display and recording show (default Cam 3).
+- Cam 2 and Cam 3 inputs rotate with device roll and zoom with device tilt (allow motion access on iOS; adjust with the sliders).
+- Each camera has its own filter and color shift.
 - Use the switch-camera button to choose the front or rear camera.
 - Adjust feedback, loop scale, filters, and color shifts while the preview is live.
 - Tap **Record**, then **Stop & save** to download the video to your device.

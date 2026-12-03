@@ -195,6 +195,9 @@
 
       .filter-line { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
+      .wire-editor { margin-bottom: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,.25); }
+      .wire-editor svg { display: block; width: 100%; height: auto; }
+      .wire-row select { width: 100%; }
       .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 15px; }
       .primary-button, .record-button {
         min-height: 50px;
@@ -272,7 +275,7 @@
             </div>
           </div>
           <div class="stage-actions">
-            <span class="stage-tag">Cam 3 output</span>
+            <span class="stage-tag" id="stageTag">Cam 3 out</span>
             <button class="icon-button" id="flipButton" type="button" aria-label="Switch camera" title="Switch camera" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3"/><path d="M3 12a6 6 0 0 1 10-4"/><path d="M13 5v3h-3"/><path d="M21 12a6 6 0 0 1-10 4"/><path d="M11 19v-3h3"/></svg>
             </button>
@@ -280,9 +283,52 @@
         </section>
 
         <section class="controls" aria-label="Feedback controls">
-          <div class="controls-heading"><strong>Cam 1 → Cam 2 → Cam 3</strong><span>Changes are instant</span></div>
+          <div class="controls-heading"><strong>Wiring</strong><span>Inputs are added together</span></div>
+          <div class="wire-editor">
+            <svg id="wireDiagram" viewBox="0 0 300 130" role="img" aria-label="Camera wiring diagram"></svg>
+          </div>
+          <div class="slider-row wire-row">
+            <span class="slider-label"><span>Cam 2 input A</span><span class="slider-value" id="gain2aValue">100%</span></span>
+            <div class="filter-line">
+              <select id="src2a" aria-label="Cam 2 input A source"><option value="0">— none</option><option value="1" selected>Cam 1 out</option><option value="2">Cam 2 out</option><option value="3">Cam 3 out</option></select>
+              <input id="gain2a" type="range" min="0" max="100" value="100" aria-label="Cam 2 input A level">
+            </div>
+          </div>
+          <div class="slider-row wire-row">
+            <span class="slider-label"><span>Cam 2 input B</span><span class="slider-value" id="gain2bValue">60%</span></span>
+            <div class="filter-line">
+              <select id="src2b" aria-label="Cam 2 input B source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2" selected>Cam 2 out</option><option value="3">Cam 3 out</option></select>
+              <input id="gain2b" type="range" min="0" max="100" value="60" aria-label="Cam 2 input B level">
+            </div>
+          </div>
+          <div class="slider-row wire-row">
+            <span class="slider-label"><span>Cam 3 input A</span><span class="slider-value" id="gain3aValue">100%</span></span>
+            <div class="filter-line">
+              <select id="src3a" aria-label="Cam 3 input A source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2" selected>Cam 2 out</option><option value="3">Cam 3 out</option></select>
+              <input id="gain3a" type="range" min="0" max="100" value="100" aria-label="Cam 3 input A level">
+            </div>
+          </div>
+          <div class="slider-row wire-row">
+            <span class="slider-label"><span>Cam 3 input B</span><span class="slider-value" id="gain3bValue">60%</span></span>
+            <div class="filter-line">
+              <select id="src3b" aria-label="Cam 3 input B source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2">Cam 2 out</option><option value="3" selected>Cam 3 out</option></select>
+              <input id="gain3b" type="range" min="0" max="100" value="60" aria-label="Cam 3 input B level">
+            </div>
+          </div>
+          <div class="slider-row wire-row">
+            <span class="slider-label"><span>Display shows</span></span>
+            <select id="display" aria-label="Display output"><option value="1">Cam 1 out</option><option value="2">Cam 2 out</option><option value="3" selected>Cam 3 out</option></select>
+          </div>
+          <div class="slider-row">
+            <label class="slider-label" for="roll"><span>Device roll → input rotation (cams 2 &amp; 3)</span><span class="slider-value" id="rollValue">100%</span></label>
+            <input id="roll" type="range" min="0" max="200" value="100" aria-label="Roll sensitivity">
+          </div>
+          <div class="slider-row">
+            <label class="slider-label" for="tilt"><span>Device tilt → input zoom (cams 2 &amp; 3)</span><span class="slider-value" id="tiltValue">100%</span></label>
+            <input id="tilt" type="range" min="0" max="200" value="100" aria-label="Tilt zoom sensitivity">
+          </div>
           <div class="slider-row filter-row">
-            <span class="slider-label"><span>Cam 1 filter · raw camera</span><span class="slider-value" id="hue1Value">0°</span></span>
+            <span class="slider-label"><span>Cam 1 filter</span><span class="slider-value" id="hue1Value">0°</span></span>
             <div class="filter-line">
               <select id="filter1" aria-label="Camera 1 filter">
                 <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
@@ -291,7 +337,7 @@
             </div>
           </div>
           <div class="slider-row filter-row">
-            <span class="slider-label"><span>Cam 2 filter · cam 1 + cam 2</span><span class="slider-value" id="hue2Value">0°</span></span>
+            <span class="slider-label"><span>Cam 2 filter</span><span class="slider-value" id="hue2Value">0°</span></span>
             <div class="filter-line">
               <select id="filter2" aria-label="Camera 2 filter">
                 <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
@@ -300,29 +346,13 @@
             </div>
           </div>
           <div class="slider-row filter-row">
-            <span class="slider-label"><span>Cam 3 filter · cam 2 + cam 3 (output)</span><span class="slider-value" id="hue3Value">0°</span></span>
+            <span class="slider-label"><span>Cam 3 filter</span><span class="slider-value" id="hue3Value">0°</span></span>
             <div class="filter-line">
               <select id="filter3" aria-label="Camera 3 filter">
                 <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
               </select>
               <input id="hue3" type="range" min="0" max="360" value="0" aria-label="Camera 3 color shift">
             </div>
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="mix2"><span>Cam 2 feedback (its own past)</span><span class="slider-value" id="mix2Value">62%</span></label>
-            <input id="mix2" type="range" min="0" max="90" value="62" aria-label="Cam 2 feedback amount">
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="mix3"><span>Cam 3 feedback (its own past)</span><span class="slider-value" id="mix3Value">62%</span></label>
-            <input id="mix3" type="range" min="0" max="90" value="62" aria-label="Cam 3 feedback amount">
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="zoom"><span>Loop scale</span><span class="slider-value" id="zoomValue">106%</span></label>
-            <input id="zoom" type="range" min="100" max="118" value="106" aria-label="Loop scale">
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="roll"><span>Device roll → cam 2 rotation</span><span class="slider-value" id="rollValue">100%</span></label>
-            <input id="roll" type="range" min="0" max="200" value="100" aria-label="Roll sensitivity">
           </div>
           <div class="button-row">
             <button class="primary-button" id="cameraButton" type="button">
@@ -354,9 +384,14 @@
         const livePill = document.querySelector("#livePill");
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
-        const zoom = $("#zoom");
         const roll = $("#roll");
-        const mix = [null, null, $("#mix2"), $("#mix3")];
+        const tilt = $("#tilt");
+        const displaySel = $("#display");
+        const stageTag = $("#stageTag");
+        const wires = {
+          2: ["a", "b"].map(k => ({ src: $(`#src2${k}`), gain: $(`#gain2${k}`) })),
+          3: ["a", "b"].map(k => ({ src: $(`#src3${k}`), gain: $(`#gain3${k}`) }))
+        };
         const hues = [null, $("#hue1"), $("#hue2"), $("#hue3")];
         const filters = [null, $("#filter1"), $("#filter2"), $("#filter3")];
         const filterFor = n => {
@@ -367,22 +402,28 @@
           const el = document.createElement("canvas");
           return { el, c: el.getContext("2d") };
         };
-        // Layers: cam1, cam2, cam3, plus previous-frame copies of cam2 and cam3
         const cam1 = makeLayer(), cam2 = makeLayer(), cam3 = makeLayer();
         const prev2 = makeLayer(), prev3 = makeLayer();
         const layers = [cam1, cam2, cam3, prev2, prev3];
-        let rollDeg = 0;
-        let rollTarget = 0;
+        let rollDeg = 0, rollTarget = 0;
+        let tiltDeg = 60, tiltTarget = 60;
         let stream = null;
         let facingMode = "user";
         let animationFrame = 0;
         let recording = null;
         let chunks = [];
-        let hasFrame = false;
 
         function setStatus(message, isError = false) {
           status.textContent = message;
           status.dataset.error = String(isError);
+        }
+
+        function clearLayers() {
+          layers.forEach(l => {
+            l.c.globalCompositeOperation = "source-over";
+            l.c.fillStyle = "#000";
+            l.c.fillRect(0, 0, l.el.width, l.el.height);
+          });
         }
 
         function resizeCanvas() {
@@ -394,7 +435,7 @@
             canvas.width = width;
             canvas.height = height;
             layers.forEach(l => { l.el.width = width; l.el.height = height; });
-            hasFrame = false;
+            clearLayers();
           }
         }
 
@@ -416,50 +457,74 @@
           target.restore();
         }
 
-        function feedbackStage(layer, prev, source, sourceFilter, amount, scale, angle, width, height) {
-          const c = layer.c;
-          prev.c.drawImage(layer.el, 0, 0);
-          if (hasFrame) {
-            c.fillStyle = "#171820";
-            c.fillRect(0, 0, width, height);
-            c.save();
-            c.globalAlpha = amount;
-            c.translate(width / 2, height / 2);
-            c.rotate(angle);
-            c.scale(scale, scale);
-            c.drawImage(prev.el, -width / 2, -height / 2, width, height);
-            c.restore();
-          } else {
-            c.fillStyle = "#171820";
-            c.fillRect(0, 0, width, height);
-          }
-          c.save();
-          c.globalAlpha = hasFrame ? .72 : 1;
-          c.filter = sourceFilter;
-          c.drawImage(source.el, 0, 0, width, height);
-          c.restore();
-        }
-
         function render() {
           if (!stream) return;
           resizeCanvas();
           const width = canvas.width;
           const height = canvas.height;
           rollDeg += (rollTarget - rollDeg) * .2;
-          const scale = Number(zoom.value) / 100;
+          tiltDeg += (tiltTarget - tiltDeg) * .2;
           const angle = rollDeg * Number(roll.value) / 100 * Math.PI / 180;
+          const zoomAmount = Math.min(2, Math.max(.5, 1 + (tiltDeg - 60) / 100 * Number(tilt.value) / 100));
 
           cam1.c.save();
           cam1.c.filter = filterFor(1);
           drawVideoCover(cam1.c, width, height);
           cam1.c.restore();
 
-          feedbackStage(cam2, prev2, cam1, filterFor(2), Number(mix[2].value) / 100, scale, angle, width, height);
-          feedbackStage(cam3, prev3, cam2, filterFor(3), Number(mix[3].value) / 100, scale, 0, width, height);
+          prev2.c.drawImage(cam2.el, 0, 0);
+          prev3.c.drawImage(cam3.el, 0, 0);
+          const current = { 1: cam1.el, 2: cam2.el, 3: cam3.el };
+          const snapshot = { 2: prev2.el, 3: prev3.el };
 
-          ctx.drawImage(cam3.el, 0, 0, width, height);
-          hasFrame = true;
+          [[2, cam2], [3, cam3]].forEach(([k, layer]) => {
+            const c = layer.c;
+            c.globalCompositeOperation = "source-over";
+            c.globalAlpha = 1;
+            c.filter = "none";
+            c.fillStyle = "#000";
+            c.fillRect(0, 0, width, height);
+            c.globalCompositeOperation = "lighter";
+            wires[k].forEach(({ src, gain }) => {
+              const from = Number(src.value);
+              if (!from) return;
+              const image = from < k ? current[from] : snapshot[from];
+              c.save();
+              c.globalAlpha = Number(gain.value) / 100;
+              c.filter = filterFor(k);
+              c.translate(width / 2, height / 2);
+              c.rotate(angle);
+              c.scale(zoomAmount, zoomAmount);
+              c.drawImage(image, -width / 2, -height / 2, width, height);
+              c.restore();
+            });
+            c.globalCompositeOperation = "source-over";
+          });
+
+          ctx.drawImage(current[displaySel.value], 0, 0, width, height);
           animationFrame = requestAnimationFrame(render);
+        }
+
+        function drawDiagram() {
+          const left = [25, 65, 105], right = { 2: 40, 3: 90 };
+          const colors = ["#c6f24a", "#6ac7ff"];
+          let svg = "";
+          [2, 3].forEach(k => wires[k].forEach(({ src }, i) => {
+            const from = Number(src.value);
+            if (!from) return;
+            const y1 = left[from - 1], y2 = right[k] + (i ? 9 : -9);
+            svg += `<path d="M92 ${y1} C150 ${y1} 150 ${y2} 208 ${y2}" fill="none" stroke="${colors[i]}" stroke-width="2"/>`;
+          }));
+          left.forEach((y, i) => {
+            const shown = Number(displaySel.value) === i + 1;
+            svg += `<rect x="12" y="${y - 12}" width="80" height="24" rx="7" fill="#1c1d26" stroke="${shown ? "#c6f24a" : "#555"}"/><text x="52" y="${y + 4}" fill="#eee" font-size="10" text-anchor="middle">Cam ${i + 1} out${shown ? " ▶" : ""}</text>`;
+          });
+          [2, 3].forEach(k => {
+            const y = right[k];
+            svg += `<rect x="208" y="${y - 22}" width="80" height="44" rx="7" fill="#1c1d26" stroke="#555"/><text x="248" y="${y + 4}" fill="#eee" font-size="10" text-anchor="middle">Cam ${k} in</text>`;
+          });
+          $("#wireDiagram").innerHTML = svg;
+          stageTag.textContent = `Cam ${displaySel.value} out`;
         }
 
         function stopStream() {
@@ -474,13 +539,13 @@
           livePill.dataset.state = "off";
           liveLabel.textContent = "Camera off";
           canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
-          hasFrame = false;
         }
 
         function onOrientation(event) {
           if (event.gamma == null) return;
           const portrait = !window.matchMedia("(orientation: landscape)").matches;
           rollTarget = portrait ? event.gamma : event.beta;
+          tiltTarget = portrait ? event.beta : Math.abs(event.gamma);
         }
 
         async function enableRoll() {
@@ -518,8 +583,8 @@
             cameraButtonLabel.textContent = "Stop camera";
             livePill.dataset.state = "live";
             liveLabel.textContent = "Live";
-            setStatus((recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Tilt your device to roll cam 2.") + (rollOk ? "" : " Roll sensor unavailable."));
-            hasFrame = false;
+            setStatus((recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Tilt your device to rotate and zoom cams 2 and 3.") + (rollOk ? "" : " Roll sensor unavailable."));
+            clearLayers();
             render();
           } catch (error) {
             stopStream();
@@ -606,11 +671,15 @@
         });
 
         const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
-        bind(mix[2], $("#mix2Value"), v => `${v}%`);
-        bind(mix[3], $("#mix3Value"), v => `${v}%`);
-        bind(zoom, $("#zoomValue"), v => `${v}%`);
         bind(roll, $("#rollValue"), v => `${v}%`);
+        bind(tilt, $("#tiltValue"), v => `${v}%`);
         [1, 2, 3].forEach(n => bind(hues[n], $(`#hue${n}Value`), v => `${v}°`));
+        [2, 3].forEach(k => ["a", "b"].forEach((l, i) => {
+          bind(wires[k][i].gain, $(`#gain${k}${l}Value`), v => `${v}%`);
+          wires[k][i].src.addEventListener("change", drawDiagram);
+        }));
+        displaySel.addEventListener("change", drawDiagram);
+        drawDiagram();
         new ResizeObserver(resizeCanvas).observe(stage);
         window.addEventListener("pagehide", () => {
           if (recording?.state === "recording") recording.stop();
