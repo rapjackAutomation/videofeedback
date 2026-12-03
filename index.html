@@ -487,7 +487,7 @@
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
         const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
-        const JOY_SPEED = .012;
+        const JOY_SPEED = .03;
         let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
@@ -724,8 +724,8 @@
                   offset.x = offset.y = 0;
                   offset.reset = false;
                 } else {
-                  shiftX = joy.x * Math.abs(joy.x) * JOY_SPEED;
-                  shiftY = joy.y * Math.abs(joy.y) * JOY_SPEED;
+                  shiftX = Math.sign(joy.x) * Math.abs(joy.x) ** 1.5 * JOY_SPEED;
+                  shiftY = Math.sign(joy.y) * Math.abs(joy.y) ** 1.5 * JOY_SPEED;
                   offset.x += shiftX;
                   offset.y += shiftY;
                 }
@@ -737,7 +737,9 @@
                 c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
                 c.rotate(angle);
                 c.scale(zoomAmount, zoomAmount);
-                c.drawImage(image, -width / 2, -height / 2, width, height);
+                // Self-feedback tiles the frame so drifting never leaves an empty edge
+                const span = from === k ? 1 : 0;
+                for (let dx = -span; dx <= span; dx++) for (let dy = -span; dy <= span; dy++) c.drawImage(image, -width / 2 + dx * width, -height / 2 + dy * height, width, height);
                 c.restore();
               });
             });
