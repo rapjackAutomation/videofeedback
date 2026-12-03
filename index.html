@@ -500,7 +500,7 @@
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
         const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
-        const JOY_SPEED = .1;
+        const JOY_SPEED = .02;
         let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
