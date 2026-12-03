@@ -201,6 +201,9 @@
       .wire-mix { display: grid; gap: 4px; min-width: 0; }
       .mix-row { display: grid; grid-template-columns: 40px 76px minmax(0, 1fr) 76px; gap: 6px; align-items: center; color: #d6d5dc; font-size: 11px; }
       .mix-row select { min-width: 0; min-height: 28px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
+      .gain-row { display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)); gap: 6px; align-items: center; color: #d6d5dc; font-size: 11px; }
+      .gain-row label { display: flex; align-items: center; gap: 4px; min-width: 0; }
+      .gain-row input { flex: 1; min-width: 0; }
       .source-bar { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
       .stage-wrap:fullscreen .source-bar, .stage-wrap.is-fullscreen .source-bar { flex-wrap: nowrap; overflow-x: auto; }
       .stage-wrap:fullscreen .source-bar button, .stage-wrap.is-fullscreen .source-bar button { flex: none; padding: 4px 9px; font-size: 10px; }
@@ -325,6 +328,11 @@
         <div class="wire-mix" id="wireMix">
           <div class="mix-row"><span>Cam 2</span><select id="src2a" aria-label="Cam 2 input A"><option value="0">—</option><option value="1" selected>Cam 1</option><option value="2">Cam 2</option><option value="3">Cam 3</option></select><input id="mix2" type="range" min="0" max="100" value="50" aria-label="Cam 2 mix between input A and B"><select id="src2b" aria-label="Cam 2 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select></div>
           <div class="mix-row"><span>Cam 3</span><select id="src3a" aria-label="Cam 3 input A"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select><input id="mix3" type="range" min="0" max="100" value="50" aria-label="Cam 3 mix between input A and B"><select id="src3b" aria-label="Cam 3 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2">Cam 2</option><option value="3" selected>Cam 3</option></select></div>
+          <div class="gain-row"><span>Gain</span>
+            <label>1<input id="level1" type="range" min="0" max="200" value="100" aria-label="Cam 1 input gain"></label>
+            <label>2<input id="gain2" type="range" min="0" max="200" value="100" aria-label="Cam 2 input gain"></label>
+            <label>3<input id="gain3" type="range" min="0" max="200" value="100" aria-label="Cam 3 input gain"></label>
+          </div>
         </div>
         <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         </div>
@@ -350,10 +358,6 @@
               <select id="cam1src" aria-label="Cam 1 source"><option value="camera">Camera</option><option value="cam3">Cam 3 out</option><optgroup label="Images" id="imageGroup"></optgroup><option value="upload">Load image…</option></select>
               <input id="imageFile" type="file" accept="image/*" hidden>
             </div>
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="level1"><span>Cam 1 level</span><span class="slider-value" id="level1Value">100%</span></label>
-            <input id="level1" type="range" min="0" max="100" value="100" aria-label="Cam 1 level">
           </div>
           <div id="filterPanels"></div>
         </section>
@@ -389,19 +393,94 @@
         const weightsFor = k => { const m = Number(mixes[k].value) / 100; return [1 - m, m]; };
         const thumbs = [1, 2, 3].map(n => $(`#thumb${n}`));
         const FILTERS = {
-          hue: ["Hue spin", v => `hue-rotate(${v * 3.6}deg)`],
-          acid: ["Acid", v => `hue-rotate(${v * 3.6}deg) saturate(3) contrast(1.4)`],
-          neon: ["Neon", v => `saturate(${1 + v / 12}) contrast(${1 + v / 50})`],
-          invert: ["Invert", v => `invert(${v}%)`],
-          sepia: ["Sepia", v => `sepia(${v}%) hue-rotate(${v}deg)`],
-          mono: ["Mono", v => `grayscale(${v}%)`],
-          glow: ["Glow", v => `brightness(${1 + v / 40}) saturate(${1 + v / 25})`]
+          hue: ["Hue spin", v => [["hue", v * 3.6]]],
+          acid: ["Acid", v => [["hue", v * 3.6], ["sat", 3], ["contrast", 1.4]]],
+          neon: ["Neon", v => [["sat", 1 + v / 12], ["contrast", 1 + v / 50]]],
+          invert: ["Invert", v => [["invert", v / 100]]],
+          sepia: ["Sepia", v => [["sepia", v / 100], ["hue", v]]],
+          mono: ["Mono", v => [["sat", 1 - v / 100]]],
+          glow: ["Glow", v => [["bright", 1 + v / 40], ["sat", 1 + v / 25]]]
+        };
+        const CSS_OPS = {
+          hue: a => `hue-rotate(${a}deg)`, sat: a => `saturate(${a})`, contrast: a => `contrast(${a})`,
+          invert: a => `invert(${a})`, sepia: a => `sepia(${a})`, bright: a => `brightness(${a})`
+        };
+        // 3x4 color matrices (3x3 plus offset) so filters also work where canvas filter is unsupported (Safari)
+        const diag = (k, offset = 0) => [k, 0, 0, offset, 0, k, 0, offset, 0, 0, k, offset];
+        const MATRIX_OPS = {
+          hue: deg => {
+            const c = Math.cos(deg * Math.PI / 180), s = Math.sin(deg * Math.PI / 180);
+            return [
+              .213 + c * .787 - s * .213, .715 - c * .715 - s * .715, .072 - c * .072 + s * .928, 0,
+              .213 - c * .213 + s * .143, .715 + c * .285 + s * .140, .072 - c * .072 - s * .283, 0,
+              .213 - c * .213 - s * .787, .715 - c * .715 + s * .715, .072 + c * .928 + s * .072, 0
+            ];
+          },
+          sat: a => [
+            .213 + .787 * a, .715 - .715 * a, .072 - .072 * a, 0,
+            .213 - .213 * a, .715 + .285 * a, .072 - .072 * a, 0,
+            .213 - .213 * a, .715 - .715 * a, .072 + .928 * a, 0
+          ],
+          contrast: a => diag(a, .5 * (1 - a)),
+          invert: a => diag(1 - 2 * a, a),
+          bright: a => diag(a),
+          sepia: a => {
+            const t = 1 - a;
+            return [
+              .393 + .607 * t, .769 - .769 * t, .189 - .189 * t, 0,
+              .349 - .349 * t, .686 + .314 * t, .168 - .168 * t, 0,
+              .272 - .272 * t, .534 - .534 * t, .131 + .869 * t, 0
+            ];
+          }
+        };
+        const multiply = (A, B) => {
+          const out = [];
+          for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 4; j++) {
+              let sum = j === 3 ? A[i * 4 + 3] : 0;
+              for (let k = 0; k < 3; k++) sum += A[i * 4 + k] * B[k * 4 + j];
+              out.push(sum);
+            }
+          }
+          return out;
         };
         const filterState = { 1: { key: null, amount: 50 }, 2: { key: null, amount: 50 }, 3: { key: null, amount: 50 } };
-        const filterFor = n => {
+        const opsFor = n => {
           const { key, amount } = filterState[n];
-          return key ? FILTERS[key][1](amount) : "none";
+          return key ? FILTERS[key][1](amount) : [];
         };
+        const filterFor = n => opsFor(n).map(([op, a]) => CSS_OPS[op](a)).join(" ") || "none";
+        const matrixFor = n => opsFor(n).reduce((m, [op, a]) => multiply(MATRIX_OPS[op](a), m), diag(1));
+        const hasFilter = n => filterState[n].key !== null;
+        const supportsFilter = (() => {
+          const probe = document.createElement("canvas");
+          probe.width = probe.height = 1;
+          const x = probe.getContext("2d", { willReadFrequently: true });
+          x.filter = "invert(1)";
+          x.fillRect(0, 0, 1, 1);
+          return x.getImageData(0, 0, 1, 1).data[3] === 255 && x.getImageData(0, 0, 1, 1).data[0] > 200;
+        })();
+        const scratch = {};
+        function scratchContext(key, width, height) {
+          const el = scratch[key] || (scratch[key] = document.createElement("canvas"));
+          const w = Math.max(1, Math.round(width / 2)), h = Math.max(1, Math.round(height / 2));
+          if (el.width !== w || el.height !== h) { el.width = w; el.height = h; }
+          return el.getContext("2d", { willReadFrequently: true });
+        }
+        function applyMatrix(x, m) {
+          const { width, height } = x.canvas;
+          const image = x.getImageData(0, 0, width, height);
+          const d = image.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            d[i] = m[0] * r + m[1] * g + m[2] * b + m[3] * 255;
+            d[i + 1] = m[4] * r + m[5] * g + m[6] * b + m[7] * 255;
+            d[i + 2] = m[8] * r + m[9] * g + m[10] * b + m[11] * 255;
+          }
+          x.putImageData(image, 0, 0);
+        }
+        const eachPass = (gain, draw) => { for (let a = gain; a > .001; a -= 1) draw(Math.min(1, a)); };
+        const gainOf = el => Number(el.value) / 100;
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         const makeLayer = () => {
           const el = document.createElement("canvas");
@@ -459,6 +538,7 @@
 
         const sourceBar = $("#sourceBar");
         const level1 = $("#level1");
+        const gains = { 2: $("#gain2"), 3: $("#gain3") };
 
         function syncSourceButtons() {
           sourceBar.querySelectorAll("button[data-src]").forEach(b => {
@@ -582,13 +662,25 @@
             if (w && h) drawable = [image, w, h];
           }
           if (drawable) {
-            cam1.c.save();
-            cam1.c.fillStyle = "#000";
-            cam1.c.fillRect(0, 0, width, height);
-            cam1.c.globalAlpha = Number(level1.value) / 100;
-            cam1.c.filter = filterFor(1);
-            drawImageCover(cam1.c, drawable[0], drawable[1], drawable[2], width, height);
-            cam1.c.restore();
+            const c1 = cam1.c;
+            c1.save();
+            c1.globalCompositeOperation = "source-over";
+            c1.globalAlpha = 1;
+            c1.fillStyle = "#000";
+            c1.fillRect(0, 0, width, height);
+            c1.globalCompositeOperation = "lighter";
+            let draw;
+            if (hasFilter(1) && !supportsFilter) {
+              const x = scratchContext("cam1", width, height);
+              drawImageCover(x, drawable[0], drawable[1], drawable[2], x.canvas.width, x.canvas.height);
+              applyMatrix(x, matrixFor(1));
+              draw = () => c1.drawImage(x.canvas, 0, 0, width, height);
+            } else {
+              c1.filter = filterFor(1);
+              draw = () => drawImageCover(c1, drawable[0], drawable[1], drawable[2], width, height);
+            }
+            eachPass(gainOf(level1), alpha => { c1.globalAlpha = alpha; draw(); });
+            c1.restore();
           }
           const current = { 1: cam1.el, 2: cam2.el, 3: cam3.el };
           const snapshot = { 1: prev1.el, 2: prev2.el, 3: prev3.el };
@@ -605,16 +697,24 @@
             wires[k].forEach(({ src }, i) => {
               const from = Number(src.value);
               if (!from) return;
-              const image = snapshot[from];
+              let image = snapshot[from];
+              if (hasFilter(k) && !supportsFilter) {
+                const x = scratchContext(`${k}${i}`, width, height);
+                x.drawImage(image, 0, 0, x.canvas.width, x.canvas.height);
+                applyMatrix(x, matrixFor(k));
+                image = x.canvas;
+              }
               const pos = from === k ? joyPos[`${k}${i ? "b" : "a"}`] : { x: 0, y: 0 };
-              c.save();
-              c.globalAlpha = weights[i];
-              c.filter = filterFor(k);
-              c.translate(width / 2 + pos.x * width / 2, height / 2 + pos.y * height / 2);
-              c.rotate(angle);
-              c.scale(zoomAmount, zoomAmount);
-              c.drawImage(image, -width / 2, -height / 2, width, height);
-              c.restore();
+              eachPass(weights[i] * gainOf(gains[k]), alpha => {
+                c.save();
+                c.globalAlpha = alpha;
+                if (supportsFilter) c.filter = filterFor(k);
+                c.translate(width / 2 + pos.x * width / 2, height / 2 + pos.y * height / 2);
+                c.rotate(angle);
+                c.scale(zoomAmount, zoomAmount);
+                c.drawImage(image, -width / 2, -height / 2, width, height);
+                c.restore();
+              });
             });
             c.globalCompositeOperation = "source-over";
           });
@@ -651,12 +751,12 @@
 
         function updateLongevity() {
           const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-          if (cam1src.value === "cam3") M[0][2] = Number(level1.value) / 100;
+          if (cam1src.value === "cam3") M[0][2] = gainOf(level1);
           [2, 3].forEach(k => {
             const weights = weightsFor(k);
             wires[k].forEach(({ src }, i) => {
               const from = Number(src.value);
-              if (from) M[k - 1][from - 1] += weights[i];
+              if (from) M[k - 1][from - 1] += weights[i] * gainOf(gains[k]);
             });
           });
           let v = [1, 1, 1];
@@ -690,6 +790,11 @@
           if (event.gamma == null) return;
           const portrait = !window.matchMedia("(orientation: landscape)").matches;
           rollTarget = portrait ? event.gamma : event.beta;
+        }
+
+        // Works on Android Chrome (full screen only); iOS Safari doesn't allow locking.
+        function lockPortrait() {
+          try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch {}
         }
 
         function listenForRoll() {
@@ -806,7 +911,6 @@
         });
 
         const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
-        bind(level1, $("#level1Value"), v => `${v}%`);
         [1, 2, 3].forEach(n => {
           const panel = document.createElement("div");
           panel.className = "filter-panel";
@@ -888,7 +992,7 @@
           wires[k][i].src.addEventListener("change", drawDiagram);
         }));
         displaySel.addEventListener("change", drawDiagram);
-        [mixes[2], mixes[3], level1, cam1src].forEach(el => el.addEventListener("input", updateLongevity));
+        [mixes[2], mixes[3], level1, gains[2], gains[3], cam1src].forEach(el => el.addEventListener("input", updateLongevity));
         cam1src.addEventListener("change", updateLongevity);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         const filterPanels = $("#filterPanels");
@@ -911,6 +1015,7 @@
           try {
             if (!request) throw new Error("unsupported");
             await request.call(stageWrap);
+            lockPortrait();
           } catch {
             stageWrap.classList.add("is-fullscreen");
             syncFullscreenUI();
@@ -930,6 +1035,7 @@
         clearLayers();
         render();
         enableRoll();
+        lockPortrait();
         startCamera();
         window.addEventListener("pagehide", () => {
           if (recording?.state === "recording") recording.stop();

@@ -21,9 +21,11 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 - Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS with your first tap). The slider under the stage zooms their inputs (down to 20%). A joystick appears in a stage corner for each input wired to its own camera and sets that image's position; **Recenter** resets them.
 - Buttons under the stage switch Cam 1's source on the fly (also in full screen). The source can be the camera, Cam 3's previous output, a built-in sample image (pineapple, crystal, shoe) or an image you load (kept for this session only).
 - Tap the full-screen button on the stage to view it full screen.
-- Each camera has its own filter buttons (hue spin, acid, neon, invert, sepia, mono, glow); tap one to turn it on and use its slider to adjust it. Filters are also available in full screen. Use **Cam 1 level** and the mix sliders to keep a full loop from washing out to white.
+- Each camera has its own filter buttons (hue spin, acid, neon, invert, sepia, mono, glow); tap one to turn it on and use its slider to adjust it. Filters are also available in full screen, and use a built-in color-matrix fallback where the browser's canvas filter is unsupported (Safari). Use the **Gain** sliders (0–200% per camera input) and the mix sliders to keep a full loop from washing out to white.
 - Use the switch-camera button to choose the front or rear camera.
 - Adjust feedback, loop scale, filters, and color shifts while the preview is live.
 - Tap **Record**, then **Stop & save** to download the video to your device.
 
 The camera feed is processed locally in your browser and is not uploaded.
+
+The page asks the browser to lock to portrait; this works on Android Chrome in full screen, but iOS doesn't allow locking, so turn on your device's rotation lock there.
