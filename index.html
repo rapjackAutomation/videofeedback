@@ -220,6 +220,8 @@
       .stage-wrap.controls-hidden .stage-top, .stage-wrap.controls-hidden .stage-overlay, .stage-wrap.controls-hidden .stage-tag, .stage-wrap.controls-hidden #fullscreenButton, .stage-wrap.controls-hidden #tvButton, .stage-wrap.controls-hidden #flipButton { display: none; }
       .stage-wrap.controls-hidden .stage-actions { justify-content: flex-end; }
       #hideButton[aria-pressed="true"] { background: var(--lime); color: #17190f; }
+      .rot { position: absolute; z-index: 3; left: 104px; right: 104px; top: calc(var(--top-h, 0px) + 74px); display: grid; gap: 2px; justify-items: center; color: rgba(255,255,255,.7); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 1px 3px #000; touch-action: none; }
+      .rot input { width: 100%; }
       .joy[hidden] { display: none; }
       .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
       .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
@@ -324,6 +326,7 @@
         <div class="stage-wrap" id="stageWrap">
         <section class="stage" id="stage" aria-label="Camera preview">
           <canvas id="output" aria-label="Live camera feedback preview"></canvas>
+          <label class="rot" title="Rotation (double-tap to center)"><span>Rotate</span><input id="rotSlider" type="range" min="-40" max="40" value="0" aria-label="Rotation of cam 2 and cam 3 inputs"></label>
           <video id="camera" autoplay muted playsinline></video>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
@@ -519,7 +522,7 @@
         const layers = [cam1, cam2, cam3, prev1, prev2, prev3];
         let rollDeg = 0, rollTarget = 0;
         let uprightDeg = 0, uprightTarget = 0;
-        let demoRoll = 0;
+        const rotSlider = $("#rotSlider");
         let stream = null;
         let facingMode = "user";
         let animationFrame = 0;
@@ -679,7 +682,7 @@
           rollDeg += (rollTarget - rollDeg) * .2;
           uprightDeg += (((uprightTarget - uprightDeg + 540) % 360) - 180) * .35;
           // The rotation repeats every frame in a feedback loop, so only a fraction of the tilt is applied per frame
-          const angle = Math.sign(rollDeg + demoRoll) * Math.max(Math.abs(rollDeg + demoRoll) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
+          const angle = Math.sign(rollDeg + Number(rotSlider.value)) * Math.max(Math.abs(rollDeg + Number(rotSlider.value)) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -1089,6 +1092,7 @@
           joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; joyOffset[j.id].reset = true; j.place(); });
         });
         sourceBar.append(recenter);
+        rotSlider.addEventListener("dblclick", () => { rotSlider.value = "0"; });
 
         // Demo: random-walk the controls toward new targets until stopped
         const demoButton = document.createElement("button");
@@ -1099,9 +1103,29 @@
         let demoTimer = null, demoTarget = null, demoNextPick = 0, demoNextSource = 0;
         const rand = (lo, hi) => lo + Math.random() * (hi - lo);
         const approach = (el, target, rate) => { el.value = String(Number(el.value) + (target - Number(el.value)) * rate); };
+        let gainBias = 1, demoNextCheck = 0, demoRescueUntil = 0, demoLowCount = 0, demoHighCount = 0;
+        const lumaCtx = Object.assign(document.createElement("canvas"), { width: 24, height: 24 }).getContext("2d", { willReadFrequently: true });
+        function displayBrightness() {
+          lumaCtx.drawImage(canvas, 0, 0, 24, 24);
+          const data = lumaCtx.getImageData(0, 0, 24, 24).data;
+          let sum = 0;
+          for (let i = 0; i < data.length; i += 4) sum += (data[i] + data[i + 1] + data[i + 2]) / 765;
+          return sum / (data.length / 4);
+        }
+        function demoRescue(now) {
+          // Fade to black: clear drift, put fresh content in Cam 1 and lift the loop gains for a few seconds
+          const fresh = ["camera"];
+          cam1src.value = cam1src.dataset.last = fresh[Math.floor(Math.random() * fresh.length)];
+          syncSourceButtons();
+          joys.forEach(j => { joyOffset[j.id].reset = true; });
+          gainBias = 1;
+          demoRescueUntil = now + 3000;
+          demoPick(now);
+          demoNextSource = now + 10000;
+        }
         function demoPick(now) {
           demoTarget = {
-            zoom: rand(96, 114), mix2: rand(25, 75), mix3: rand(25, 75), gain2: rand(95, 150), gain3: rand(95, 150),
+            zoom: rand(96, 114), mix2: rand(25, 75), mix3: rand(25, 75), gain2: rand(98, 108), gain3: rand(98, 108),
             roll: rand(-40, 40), joys: Object.fromEntries(joys.map(j => [j.id, { x: rand(-1, 1) * .8, y: rand(-1, 1) * .8 }]))
           };
           [1, 2, 3].forEach(n => {
@@ -1116,12 +1140,24 @@
         function demoStep() {
           const now = performance.now();
           if (!demoTarget || now > demoNextPick) demoPick(now);
+          if (now > demoNextCheck) {
+            demoNextCheck = now + 400;
+            const level = displayBrightness();
+            // Steer the loop gain by brightness: nudge up while dark, down while washed out
+            if (level < .2) gainBias = Math.min(1.15, gainBias + .02);
+            else if (level > .55) gainBias = Math.max(.8, gainBias - .04);
+            else gainBias += (1 - gainBias) * .1;
+            demoLowCount = level < .1 ? demoLowCount + 1 : 0;
+            if (demoLowCount >= 2 && now > demoRescueUntil) { demoLowCount = 0; demoRescue(now); }
+          }
+          // Sample images are dim, so give them extra Cam 1 gain
+          approach(level1, cam1src.value === "camera" ? 100 : 220, .1);
           approach(zoom, demoTarget.zoom, .03);
           approach(mixes[2], demoTarget.mix2, .03);
           approach(mixes[3], demoTarget.mix3, .03);
-          approach(gains[2], demoTarget.gain2, .03);
-          approach(gains[3], demoTarget.gain3, .03);
-          demoRoll += (demoTarget.roll - demoRoll) * .03;
+          approach(gains[2], demoTarget.gain2 * gainBias, .1);
+          approach(gains[3], demoTarget.gain3 * gainBias, .1);
+          approach(rotSlider, demoTarget.roll, .03);
           joys.forEach(j => {
             const target = demoTarget.joys[j.id];
             joyPos[j.id].x += (target.x - joyPos[j.id].x) * .05;
@@ -1131,7 +1167,7 @@
           // Now and then feed fresh content into Cam 1 so there is always something new to develop
           if (now > demoNextSource) {
             demoNextSource = now + rand(8000, 16000);
-            const keys = ["camera", "cam3", ...Object.keys(library)];
+            const keys = ["camera", "camera", "camera", ...Object.keys(library)];
             cam1src.value = cam1src.dataset.last = keys[Math.floor(Math.random() * keys.length)];
             syncSourceButtons();
           }
@@ -1145,7 +1181,7 @@
           } else {
             clearInterval(demoTimer);
             demoTimer = null;
-            demoRoll = 0;
+            rotSlider.value = "0";
             joys.forEach(j => { joyPos[j.id].x = joyPos[j.id].y = 0; j.place(); });
           }
           demoButton.setAttribute("aria-pressed", String(on));
