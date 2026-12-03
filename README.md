@@ -15,13 +15,13 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 ## Use
 
 - The camera permission prompt appears when the page opens. If you decline, the feedback still runs with the sample or loaded images.
-- The camera is **Cam 1**. Under the stage, pick two inputs (Cam 1, 2 or 3 outputs, including a camera's own previous frame) for **Cam 2** and **Cam 3**, and use the slider between them to mix: far left is all input A, the middle is 50/50, far right is all input B. Inputs are combined by adding pixel colors. Cam 2 and Cam 3 outputs start black, and they read other cameras' previous frame (Cam 1 is live).
+- The camera is **Cam 1**. Over the bottom of the stage, pick two inputs (Cam 1, 2 or 3 outputs, including a camera's own previous frame) for **Cam 2** and **Cam 3**, and use the slider between them to mix: far left is all input A, the middle is 50/50, far right is all input B. Inputs are combined by adding pixel colors. Cam 2 and Cam 3 outputs start black, and they read other cameras' previous frame (Cam 1 is live).
 - The small text at the top of the stage estimates how long an image lasts in the feedback loop (ignoring zoom and filters).
 - Choose which camera output the display and recording show (default Cam 3).
 - Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS with your first tap). The slider under the stage zooms their inputs (down to 20%). A joystick appears in a stage corner for each input wired to its own camera and sets that image's position; **Recenter** resets them.
 - Buttons under the stage switch Cam 1's source on the fly (also in full screen). The source can be the camera, Cam 3's previous output, a built-in sample image (pineapple, crystal, shoe) or an image you load (kept for this session only).
 - Tap the full-screen button on the stage to view it full screen.
-- Each camera has its own filter buttons (hue spin, acid, neon, invert, sepia, mono, glow); tap one to turn it on and use its slider to adjust it. Filters are also available in full screen, and use a built-in color-matrix fallback where the browser's canvas filter is unsupported (Safari). Use the **Gain** sliders (0–200% per camera input) and the mix sliders to keep a full loop from washing out to white.
+- Each camera has its own filter buttons (hue spin, acid, neon, invert, sepia, mono, glow); tap one to turn it on (always at full strength). Filters are also available in full screen, and use a built-in color-matrix fallback where the browser's canvas filter is unsupported (Safari). Use the **Gain** sliders (0–300% per camera input) and the mix sliders to keep a full loop from washing out to white.
 - Use the switch-camera button to choose the front or rear camera.
 - Adjust feedback, loop scale, filters, and color shifts while the preview is live.
 - Tap **Record**, then **Stop & save** to download the video to your device.

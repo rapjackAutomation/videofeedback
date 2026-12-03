@@ -97,8 +97,8 @@
         position: relative;
         isolation: isolate;
         flex: 1 1 auto;
-        min-height: min(34svh, 400px);
-        max-height: 560px;
+        min-height: min(66svh, 640px);
+        max-height: none;
         overflow: hidden;
         border: 1px solid rgba(255, 255, 255, .13);
         border-radius: 25px;
@@ -196,7 +196,10 @@
 
       .filter-line { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
-      .stage-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
+      .stage-wrap { position: relative; flex: 1 1 auto; min-height: 0; background: #101116; }
+      .stage-overlay { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; display: grid; gap: 4px; padding: 26px 12px 10px; border-radius: 0 0 25px 25px; background: linear-gradient(to bottom, transparent, rgba(8, 9, 12, .62) 40%); pointer-events: none; }
+      .stage-overlay > *, .stage-overlay #filterPanels { pointer-events: auto; }
+      .stage-overlay .wire-mix, .stage-overlay .zoom-row { text-shadow: 0 1px 3px #000; }
       .stage-slider { display: grid; grid-template-columns: 64px 1fr; align-items: center; color: #d6d5dc; font-size: 11px; }
       .wire-mix { display: grid; gap: 4px; min-width: 0; }
       .mix-row { display: grid; grid-template-columns: 40px 76px minmax(0, 1fr) 76px; gap: 6px; align-items: center; color: #d6d5dc; font-size: 11px; }
@@ -210,24 +213,22 @@
       #filterPanels { min-width: 0; }
       .source-bar button { padding: 7px 11px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; cursor: pointer; }
       .source-bar button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
-      .stage-wrap:fullscreen, .stage-wrap.is-fullscreen {
-        position: fixed; inset: 0; z-index: 50; padding: 10px;
-        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: 4px; overflow: hidden;
-      }
-      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; min-height: 0; border-radius: 14px; }
+      .stage-wrap:fullscreen, .stage-wrap.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 10px; }
+      .stage-wrap:fullscreen .stage-overlay, .stage-wrap.is-fullscreen .stage-overlay { left: 10px; right: 10px; bottom: 10px; border-radius: 0 0 14px 14px; }
+      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { height: 100%; max-height: none; min-height: 0; border-radius: 14px; }
       .joy[hidden] { display: none; }
       .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
       .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
       .joy-knob { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--lime); box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
       .joy[data-corner="tl"] { top: 54px; left: 10px; } .joy[data-corner="tr"] { top: 54px; right: 10px; }
-      .joy[data-corner="bl"] { bottom: 10px; left: 10px; } .joy[data-corner="br"] { bottom: 10px; right: 10px; }
+      .joy[data-corner="bl"] { bottom: calc(var(--overlay-h, 0px) + 10px); left: 10px; } .joy[data-corner="br"] { bottom: calc(var(--overlay-h, 0px) + 10px); right: 10px; }
       .filter-panel { margin-top: 14px; }
       .stage-wrap:fullscreen .filter-panel, .stage-wrap.is-fullscreen .filter-panel { min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0 0 3px; }
       .stage-wrap:fullscreen .filter-panel .slider-label, .stage-wrap.is-fullscreen .filter-panel .slider-label { margin: 0; font-size: 10px; white-space: nowrap; }
       .stage-wrap:fullscreen .filter-panel .slider-value, .stage-wrap.is-fullscreen .filter-panel .slider-value { display: none; }
       .stage-wrap:fullscreen .filter-buttons, .stage-wrap.is-fullscreen .filter-buttons { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; margin: 0; gap: 4px; }
       .stage-wrap:fullscreen .filter-buttons button, .stage-wrap.is-fullscreen .filter-buttons button { flex: none; padding: 3px 8px; font-size: 10px; }
-      .stage-wrap:fullscreen .filter-panel input, .stage-wrap.is-fullscreen .filter-panel input { width: 80px; }
+
       .filter-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
       .filter-buttons button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; cursor: pointer; }
       .filter-buttons button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
@@ -275,11 +276,11 @@
       footer { padding-top: 12px; color: #777984; font-size: 10px; line-height: 1.45; text-align: center; }
 
       @media (max-height: 720px) and (min-width: 430px) {
-        .stage { min-height: 330px; }
+        .stage { min-height: 460px; }
       }
       @media (max-width: 380px) {
         .app { padding-right: 14px; padding-left: 14px; }
-        .stage { min-height: 34svh; }
+        .stage { min-height: 62svh; }
         .controls { padding: 14px; }
         .record-button { min-width: 98px; padding: 0 10px; }
       }
@@ -324,17 +325,19 @@
             </button>
           </div>
         </section>
+        <div class="stage-overlay" id="stageOverlay">
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
         <div class="wire-mix" id="wireMix">
           <div class="mix-row"><span>Cam 2</span><select id="src2a" aria-label="Cam 2 input A"><option value="0">—</option><option value="1" selected>Cam 1</option><option value="2">Cam 2</option><option value="3">Cam 3</option></select><input id="mix2" type="range" min="0" max="100" value="50" aria-label="Cam 2 mix between input A and B"><select id="src2b" aria-label="Cam 2 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select></div>
           <div class="mix-row"><span>Cam 3</span><select id="src3a" aria-label="Cam 3 input A"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select><input id="mix3" type="range" min="0" max="100" value="50" aria-label="Cam 3 mix between input A and B"><select id="src3b" aria-label="Cam 3 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2">Cam 2</option><option value="3" selected>Cam 3</option></select></div>
           <div class="gain-row"><span>Gain</span>
-            <label>1<input id="level1" type="range" min="0" max="200" value="100" aria-label="Cam 1 input gain"></label>
-            <label>2<input id="gain2" type="range" min="0" max="200" value="100" aria-label="Cam 2 input gain"></label>
-            <label>3<input id="gain3" type="range" min="0" max="200" value="100" aria-label="Cam 3 input gain"></label>
+            <label>1<input id="level1" type="range" min="0" max="300" value="100" aria-label="Cam 1 input gain"></label>
+            <label>2<input id="gain2" type="range" min="0" max="300" value="100" aria-label="Cam 2 input gain"></label>
+            <label>3<input id="gain3" type="range" min="0" max="300" value="100" aria-label="Cam 3 input gain"></label>
           </div>
         </div>
         <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
+        </div>
         </div>
 
         <section class="thumbs" aria-label="Each camera output">
@@ -393,8 +396,8 @@
         const weightsFor = k => { const m = Number(mixes[k].value) / 100; return [1 - m, m]; };
         const thumbs = [1, 2, 3].map(n => $(`#thumb${n}`));
         const FILTERS = {
-          hue: ["Hue spin", v => [["hue", v * 3.6]]],
-          acid: ["Acid", v => [["hue", v * 3.6], ["sat", 3], ["contrast", 1.4]]],
+          hue: ["Hue spin", v => [["hue", v * .9]]],
+          acid: ["Acid", v => [["hue", v * .9], ["sat", 3], ["contrast", 1.4]]],
           neon: ["Neon", v => [["sat", 1 + v / 12], ["contrast", 1 + v / 50]]],
           invert: ["Invert", v => [["invert", v / 100]]],
           sepia: ["Sepia", v => [["sepia", v / 100], ["hue", v]]],
@@ -444,7 +447,7 @@
           }
           return out;
         };
-        const filterState = { 1: { key: null, amount: 50 }, 2: { key: null, amount: 50 }, 3: { key: null, amount: 50 } };
+        const filterState = { 1: { key: null, amount: 100 }, 2: { key: null, amount: 100 }, 3: { key: null, amount: 100 } };
         const opsFor = n => {
           const { key, amount } = filterState[n];
           return key ? FILTERS[key][1](amount) : [];
@@ -709,7 +712,8 @@
                 c.save();
                 c.globalAlpha = alpha;
                 if (supportsFilter) c.filter = filterFor(k);
-                c.translate(width / 2 + pos.x * width / 2, height / 2 + pos.y * height / 2);
+                // Squared response and a small range: the offset repeats every frame in a feedback loop
+                c.translate(width / 2 + pos.x * Math.abs(pos.x) * .04 * width, height / 2 + pos.y * Math.abs(pos.y) * .04 * height);
                 c.rotate(angle);
                 c.scale(zoomAmount, zoomAmount);
                 c.drawImage(image, -width / 2, -height / 2, width, height);
@@ -914,15 +918,11 @@
         [1, 2, 3].forEach(n => {
           const panel = document.createElement("div");
           panel.className = "filter-panel";
-          panel.innerHTML = `<div class="slider-label"><span>Cam ${n} filter</span><span class="slider-value"></span></div><div class="filter-buttons"></div><input type="range" min="0" max="100" value="50" aria-label="Cam ${n} active filter amount">`;
+          panel.innerHTML = `<div class="slider-label"><span>Cam ${n} filter</span></div><div class="filter-buttons"></div>`;
           const buttons = panel.querySelector(".filter-buttons");
-          const slider = panel.querySelector("input");
-          const readout = panel.querySelector(".slider-value");
           const refresh = () => {
-            const { key, amount } = filterState[n];
+            const { key } = filterState[n];
             buttons.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.key === (key || ""))));
-            readout.textContent = key ? `${FILTERS[key][0]} · ${amount}` : "Off";
-            slider.disabled = !key;
           };
           const add = (key, label) => {
             const b = document.createElement("button");
@@ -937,7 +937,6 @@
           };
           add(null, "Off");
           Object.entries(FILTERS).forEach(([key, [label]]) => add(key, label));
-          slider.addEventListener("input", () => { filterState[n].amount = Number(slider.value); refresh(); });
           $("#filterPanels").append(panel);
           refresh();
         });
@@ -999,7 +998,7 @@
         const filterHome = filterPanels.parentElement;
         function syncFullscreenUI() {
           const on = stageWrap.classList.contains("is-fullscreen") || fsElement() === stageWrap;
-          if (on) stageWrap.append(filterPanels);
+          if (on) $("#stageOverlay").append(filterPanels);
           else filterHome.append(filterPanels);
         }
         document.addEventListener("fullscreenchange", syncFullscreenUI);
@@ -1028,6 +1027,7 @@
         drawDiagram();
         syncSourceButtons();
         new ResizeObserver(resizeCanvas).observe(stage);
+        new ResizeObserver(() => stageWrap.style.setProperty("--overlay-h", `${$("#stageOverlay").offsetHeight}px`)).observe($("#stageOverlay"));
         recordButton.disabled = !canvas.captureStream || !window.MediaRecorder;
         livePill.dataset.state = "live";
         liveLabel.textContent = "Live";
