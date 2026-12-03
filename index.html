@@ -133,7 +133,8 @@
       .camera-glyph svg { width: 25px; height: 25px; }
       .placeholder-content strong { display: block; font-size: 16px; }
       .placeholder-content p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
-      #tvVideo { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+      #tvVideo { display: none; }
+      #tvVideo.on { display: block; position: fixed; left: 8px; bottom: 8px; z-index: 60; width: 72px; border-radius: 8px; pointer-events: none; }
       #camera { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
       .stage-actions {
@@ -1079,7 +1080,23 @@
         $("#tvButton").addEventListener("click", async () => {
           const tv = $("#tvVideo");
           try {
-            if (!tv.srcObject) tv.srcObject = canvas.captureStream(30);
+            if (!tv.srcObject) {
+              const stream = canvas.captureStream(30);
+              // AirPlay can refuse video-only streams, so add a silent audio track
+              const audio = new AudioContext();
+              const gain = audio.createGain();
+              gain.gain.value = 0;
+              const sink = audio.createMediaStreamDestination();
+              const osc = audio.createOscillator();
+              osc.connect(gain);
+              gain.connect(sink);
+              osc.start();
+              audio.resume();
+              sink.stream.getAudioTracks().forEach(track => stream.addTrack(track));
+              tv.srcObject = stream;
+            }
+            tv.classList.add("on");
+            tv.muted = false;
             await tv.play();
             if (tv.webkitShowPlaybackTargetPicker) tv.webkitShowPlaybackTargetPicker();
             else if (tv.remote) await tv.remote.prompt();
