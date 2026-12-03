@@ -216,6 +216,9 @@
       .stage-wrap:fullscreen, .stage-wrap.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 10px; }
       .stage-wrap:fullscreen .stage-overlay, .stage-wrap.is-fullscreen .stage-overlay { left: 10px; right: 10px; bottom: 10px; border-radius: 0 0 14px 14px; }
       .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { height: 100%; max-height: none; min-height: 0; border-radius: 14px; }
+      .stage-wrap.controls-hidden .stage-top, .stage-wrap.controls-hidden .stage-overlay, .stage-wrap.controls-hidden .stage-tag, .stage-wrap.controls-hidden #fullscreenButton, .stage-wrap.controls-hidden #flipButton { display: none; }
+      .stage-wrap.controls-hidden .stage-actions { justify-content: flex-end; }
+      #hideButton[aria-pressed="true"] { background: var(--lime); color: #17190f; }
       .joy[hidden] { display: none; }
       .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
       .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
@@ -323,6 +326,9 @@
           <video id="camera" autoplay muted playsinline></video>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
+            <button class="icon-button" id="hideButton" type="button" aria-label="Hide controls" aria-pressed="false" title="Hide controls">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>
+            </button>
             <button class="icon-button" id="fullscreenButton" type="button" aria-label="Full screen" title="Full screen">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
             </button>
@@ -389,6 +395,7 @@
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
         const ROLL_SENSITIVITY = .5;
+        const ROLL_PER_FRAME = .1;
         const displaySel = $("#display");
         const stageTag = $("#stageTag");
         const zoom = $("#zoom");
@@ -493,7 +500,7 @@
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
         const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
-        const JOY_SPEED = .3;
+        const JOY_SPEED = .1;
         let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
@@ -662,7 +669,8 @@
           const width = canvas.width;
           const height = canvas.height;
           rollDeg += (rollTarget - rollDeg) * .2;
-          const angle = rollDeg * ROLL_SENSITIVITY * Math.PI / 180;
+          // The rotation repeats every frame in a feedback loop, so only a fraction of the tilt is applied per frame
+          const angle = Math.sign(rollDeg) * Math.max(Math.abs(rollDeg) - 2, 0) * ROLL_SENSITIVITY * ROLL_PER_FRAME * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -795,14 +803,14 @@
           updateLongevity();
         }
 
-        function loopMatrix(g1) {
+        function loopMatrix(g23) {
           const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-          if (cam1src.value === "cam3") M[0][2] = g1;
+          if (cam1src.value === "cam3") M[0][2] = gainOf(level1);
           [2, 3].forEach(k => {
             const weights = weightsFor(k);
             wires[k].forEach(({ src }, i) => {
               const from = Number(src.value);
-              if (from) M[k - 1][from - 1] += weights[i] * gainOf(gains[k]);
+              if (from) M[k - 1][from - 1] += weights[i] * (g23 ?? gainOf(gains[k]));
             });
           });
           return M;
@@ -821,7 +829,7 @@
           return Math.exp(log / steps);
         }
 
-        // Pick the Cam 1 gain that makes the Cam 3 -> Cam 1 loop neither grow nor fade
+        // Pick the Cam 2/3 gain (Cam 1 gain stays as set) that makes the Cam 3 -> Cam 1 loop neither grow nor fade
         function balanceLoop() {
           if (cam1src.value !== "cam3") return;
           let lo = 0, hi = 3;
@@ -830,7 +838,7 @@
             const mid = (lo + hi) / 2;
             if (loopRadius(loopMatrix(mid)) < 1) lo = mid; else hi = mid;
           }
-          level1.value = String(Math.round(lo * 100));
+          gains[2].value = gains[3].value = String(Math.round(lo * 100));
           updateLongevity();
         }
 
@@ -1100,6 +1108,10 @@
         cam1src.addEventListener("change", updateLongevity);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         function syncFullscreenUI() {}
+        $("#hideButton").addEventListener("click", event => {
+          const hidden = stageWrap.classList.toggle("controls-hidden");
+          event.currentTarget.setAttribute("aria-pressed", String(hidden));
+        });
         document.addEventListener("fullscreenchange", syncFullscreenUI);
         document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
         fullscreenButton.addEventListener("click", async () => {
