@@ -106,11 +106,11 @@
           #171820;
         box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
       }
-      #output { display: block; width: 100%; height: 100%; object-fit: cover; }
+      #output { position: relative; z-index: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
       .stage-placeholder {
         position: absolute;
         inset: 0;
-        z-index: -1;
+        z-index: 1;
         display: grid;
         place-items: center;
         padding: 30px;
@@ -135,6 +135,7 @@
 
       .stage-actions {
         position: absolute;
+        z-index: 2;
         top: 13px;
         left: 13px;
         right: 13px;
@@ -463,7 +464,7 @@
           if (!stream || !window.MediaRecorder) return;
           try {
             const recordingStream = canvas.captureStream(30);
-            const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+            const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"]
               .find(type => MediaRecorder.isTypeSupported(type));
             recording = new MediaRecorder(recordingStream, mimeType ? { mimeType } : undefined);
             chunks = [];
@@ -475,7 +476,8 @@
               const url = URL.createObjectURL(blob);
               const link = document.createElement("a");
               link.href = url;
-              link.download = `loop-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
+              const extension = blob.type.includes("mp4") ? "mp4" : "webm";
+              link.download = `loop-${new Date().toISOString().replace(/[:.]/g, "-")}.${extension}`;
               document.body.append(link);
               link.click();
               link.remove();
