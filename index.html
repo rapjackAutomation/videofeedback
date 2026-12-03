@@ -195,6 +195,12 @@
 
       .filter-line { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
+      .stage-wrap { position: relative; display: grid; grid-template-columns: 1fr 30px; grid-template-rows: 1fr 26px; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
+      .stage-wrap .stage { grid-column: 1; grid-row: 1; }
+      .shift-slider { grid-column: 2; grid-row: 1; width: 24px; height: 100%; writing-mode: vertical-lr; direction: rtl; }
+      .zoom-slider { grid-column: 1; grid-row: 2; width: 100%; }
+      .stage-wrap:fullscreen, .stage-wrap.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 10px; }
+      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; border-radius: 14px; }
       .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
       .thumb { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; color: #ddd; font-size: 10px; cursor: pointer; }
       .thumb canvas { display: block; width: 100%; height: auto; min-height: 40px; background: #000; }
@@ -266,6 +272,7 @@
           <p>Point your camera. Shape the loop. Save a clip right here.</p>
         </section>
 
+        <div class="stage-wrap" id="stageWrap">
         <section class="stage" id="stage" aria-label="Camera preview">
           <canvas id="output" aria-label="Live camera feedback preview"></canvas>
           <video id="camera" autoplay muted playsinline></video>
@@ -280,11 +287,17 @@
           </div>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
+            <button class="icon-button" id="fullscreenButton" type="button" aria-label="Full screen" title="Full screen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
             <button class="icon-button" id="flipButton" type="button" aria-label="Switch camera" title="Switch camera" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3"/><path d="M3 12a6 6 0 0 1 10-4"/><path d="M13 5v3h-3"/><path d="M21 12a6 6 0 0 1-10 4"/><path d="M11 19v-3h3"/></svg>
             </button>
           </div>
         </section>
+        <input id="shift" class="shift-slider" type="range" min="-50" max="50" value="0" aria-label="Move each camera's own feedback image up or down" title="Feedback vertical shift">
+        <input id="zoom" class="zoom-slider" type="range" min="70" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs" title="Zoom">
+        </div>
 
         <section class="thumbs" aria-label="Each camera output">
           <button type="button" class="thumb"><canvas id="thumb1"></canvas><span>Cam 1</span></button>
@@ -332,10 +345,6 @@
           <div class="slider-row">
             <label class="slider-label" for="roll"><span>Device roll → input rotation (cams 2 &amp; 3)</span><span class="slider-value" id="rollValue">100%</span></label>
             <input id="roll" type="range" min="0" max="200" value="100" aria-label="Roll sensitivity">
-          </div>
-          <div class="slider-row">
-            <label class="slider-label" for="tilt"><span>Device tilt → input zoom (cams 2 &amp; 3)</span><span class="slider-value" id="tiltValue">100%</span></label>
-            <input id="tilt" type="range" min="0" max="200" value="100" aria-label="Tilt zoom sensitivity">
           </div>
           <div class="slider-row filter-row">
             <span class="slider-label"><span>Cam 1 filter</span><span class="slider-value" id="hue1Value">0°</span></span>
@@ -395,7 +404,10 @@
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
         const roll = $("#roll");
-        const tilt = $("#tilt");
+        const zoom = $("#zoom");
+        const shift = $("#shift");
+        const stageWrap = $("#stageWrap");
+        const fullscreenButton = $("#fullscreenButton");
         const displaySel = $("#display");
         const stageTag = $("#stageTag");
         const wires = {
@@ -417,7 +429,6 @@
         const prev2 = makeLayer(), prev3 = makeLayer();
         const layers = [cam1, cam2, cam3, prev2, prev3];
         let rollDeg = 0, rollTarget = 0;
-        let tiltDeg = 60, tiltTarget = 60;
         let stream = null;
         let facingMode = "user";
         let animationFrame = 0;
@@ -474,9 +485,9 @@
           const width = canvas.width;
           const height = canvas.height;
           rollDeg += (rollTarget - rollDeg) * .2;
-          tiltDeg += (tiltTarget - tiltDeg) * .2;
           const angle = rollDeg * Number(roll.value) / 100 * Math.PI / 180;
-          const zoomAmount = Math.min(2, Math.max(.5, 1 + (tiltDeg - 60) / 100 * Number(tilt.value) / 100));
+          const zoomAmount = Number(zoom.value) / 100;
+          const shiftY = -Number(shift.value) / 100 * height;
 
           cam1.c.save();
           cam1.c.filter = filterFor(1);
@@ -503,7 +514,7 @@
               c.save();
               c.globalAlpha = Number(gain.value) / 100;
               c.filter = filterFor(k);
-              c.translate(width / 2, height / 2);
+              c.translate(width / 2, height / 2 + (from === k ? shiftY : 0));
               c.rotate(angle);
               c.scale(zoomAmount, zoomAmount);
               c.drawImage(image, -width / 2, -height / 2, width, height);
@@ -560,7 +571,6 @@
           if (event.gamma == null) return;
           const portrait = !window.matchMedia("(orientation: landscape)").matches;
           rollTarget = portrait ? event.gamma : event.beta;
-          tiltTarget = portrait ? event.beta : Math.abs(event.gamma);
         }
 
         async function enableRoll() {
@@ -598,7 +608,7 @@
             cameraButtonLabel.textContent = "Stop camera";
             livePill.dataset.state = "live";
             liveLabel.textContent = "Live";
-            setStatus((recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Tilt your device to rotate and zoom cams 2 and 3.") + (rollOk ? "" : " Roll sensor unavailable."));
+            setStatus((recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Tilt your device sideways to rotate cams 2 and 3.") + (rollOk ? "" : " Roll sensor unavailable."));
             clearLayers();
             render();
           } catch (error) {
@@ -687,13 +697,27 @@
 
         const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
         bind(roll, $("#rollValue"), v => `${v}%`);
-        bind(tilt, $("#tiltValue"), v => `${v}%`);
         [1, 2, 3].forEach(n => bind(hues[n], $(`#hue${n}Value`), v => `${v}°`));
         [2, 3].forEach(k => ["a", "b"].forEach((l, i) => {
           bind(wires[k][i].gain, $(`#gain${k}${l}Value`), v => `${v}%`);
           wires[k][i].src.addEventListener("change", drawDiagram);
         }));
         displaySel.addEventListener("change", drawDiagram);
+        const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+        fullscreenButton.addEventListener("click", async () => {
+          if (stageWrap.classList.contains("is-fullscreen") || fsElement()) {
+            stageWrap.classList.remove("is-fullscreen");
+            if (fsElement()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+            return;
+          }
+          const request = stageWrap.requestFullscreen || stageWrap.webkitRequestFullscreen;
+          try {
+            if (!request) throw new Error("unsupported");
+            await request.call(stageWrap);
+          } catch {
+            stageWrap.classList.add("is-fullscreen");
+          }
+        });
         thumbs.forEach((t, i) => t.parentElement.addEventListener("click", () => {
           displaySel.value = String(i + 1);
           drawDiagram();
