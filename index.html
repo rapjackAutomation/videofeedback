@@ -197,8 +197,20 @@
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
       .stage-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
       .stage-slider { display: grid; grid-template-columns: 64px 1fr; align-items: center; color: #d6d5dc; font-size: 11px; }
-      .stage-wrap:fullscreen, .stage-wrap.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 10px; }
-      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; border-radius: 14px; }
+      .source-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+      .source-bar button { padding: 7px 11px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; cursor: pointer; }
+      .source-bar button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
+      .stage-wrap:fullscreen, .stage-wrap.is-fullscreen {
+        position: fixed; inset: 0; z-index: 50; padding: 10px;
+        display: grid; grid-template-columns: 1fr 40px; grid-template-rows: minmax(0, 1fr) auto auto;
+        grid-template-areas: "stage shift" "src src" "zoom zoom";
+      }
+      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { grid-area: stage; max-height: none; min-height: 0; border-radius: 14px; }
+      .stage-wrap:fullscreen .source-bar, .stage-wrap.is-fullscreen .source-bar { grid-area: src; }
+      .stage-wrap:fullscreen .zoom-row, .stage-wrap.is-fullscreen .zoom-row { grid-area: zoom; }
+      .stage-wrap:fullscreen .shift-row, .stage-wrap.is-fullscreen .shift-row { grid-area: shift; display: flex; justify-content: center; }
+      .stage-wrap:fullscreen .shift-row span, .stage-wrap.is-fullscreen .shift-row span { display: none; }
+      .stage-wrap:fullscreen .shift-row input, .stage-wrap.is-fullscreen .shift-row input { width: 28px; height: 100%; writing-mode: vertical-lr; direction: rtl; }
       .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
       .thumb { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; color: #ddd; font-size: 10px; cursor: pointer; }
       .thumb canvas { display: block; width: 100%; height: auto; min-height: 40px; background: #000; }
@@ -305,8 +317,9 @@
             </button>
           </div>
         </section>
-        <label class="stage-slider"><span>Zoom</span><input id="zoom" type="range" min="70" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
-        <label class="stage-slider"><span>Shift ↕</span><input id="shift" type="range" min="-50" max="50" value="0" aria-label="Move each camera's own feedback image up or down"></label>
+        <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
+        <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="70" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
+        <label class="stage-slider shift-row"><span>Shift ↕</span><input id="shift" type="range" min="-50" max="50" value="0" aria-label="Move each camera's own feedback image up or down"></label>
         </div>
 
         <section class="thumbs" aria-label="Each camera output">
@@ -475,14 +488,45 @@
         const imageFile = $("#imageFile");
         const imageGroup = $("#imageGroup");
 
+        const sourceBar = $("#sourceBar");
+
+        function syncSourceButtons() {
+          sourceBar.querySelectorAll("button[data-src]").forEach(b => {
+            b.setAttribute("aria-pressed", String(b.dataset.src === cam1src.value));
+          });
+        }
+
+        function addSourceButton(key, label) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.dataset.src = key;
+          button.textContent = label;
+          button.addEventListener("click", () => {
+            cam1src.value = key;
+            cam1src.dataset.last = key;
+            syncSourceButtons();
+          });
+          sourceBar.insertBefore(button, sourceBar.querySelector("[data-upload]"));
+        }
+
         function addImage(key, label, source) {
           library[key] = source;
           const option = document.createElement("option");
           option.value = key;
           option.textContent = label;
           imageGroup.append(option);
+          addSourceButton(key, label);
           return option;
         }
+
+        const uploadButton = document.createElement("button");
+        uploadButton.type = "button";
+        uploadButton.dataset.upload = "1";
+        uploadButton.textContent = "＋ Image";
+        uploadButton.addEventListener("click", () => imageFile.click());
+        sourceBar.append(uploadButton);
+        addSourceButton("camera", "Camera");
+        addSourceButton("cam3", "Cam 3");
 
         function makeSample(emoji) {
           const el = document.createElement("canvas");
@@ -508,6 +552,7 @@
           } else {
             cam1src.dataset.last = cam1src.value;
           }
+          syncSourceButtons();
         });
         imageFile.addEventListener("change", () => {
           const file = imageFile.files[0];
@@ -519,6 +564,7 @@
             addImage(key, file.name.slice(0, 24), img);
             cam1src.value = key;
             cam1src.dataset.last = key;
+            syncSourceButtons();
             setStatus("Image loaded for this session only.");
           };
           img.onerror = () => { URL.revokeObjectURL(url); setStatus("Couldn't load that image.", true); };
@@ -796,6 +842,7 @@
           drawDiagram();
         }));
         drawDiagram();
+        syncSourceButtons();
         new ResizeObserver(resizeCanvas).observe(stage);
         window.addEventListener("pagehide", () => {
           if (recording?.state === "recording") recording.stop();

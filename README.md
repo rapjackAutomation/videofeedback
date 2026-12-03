@@ -19,7 +19,7 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 - Small previews under the stage show every camera's output; tap one to display it.
 - Choose which camera output the display and recording show (default Cam 3).
 - Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS; adjust with the roll slider). The slider under the stage zooms their inputs; the **Shift** slider moves each camera's own feedback image up or down before combining.
-- Cam 1's source can be the camera, Cam 3's previous output, a built-in sample image (pineapple, crystal, shoe) or an image you load (kept for this session only).
+- Buttons under the stage switch Cam 1's source on the fly (also in full screen, where the Shift slider turns vertical). The source can be the camera, Cam 3's previous output, a built-in sample image (pineapple, crystal, shoe) or an image you load (kept for this session only).
 - Tap the full-screen button on the stage to view it full screen.
 - Each camera has its own filter and color shift.
 - Use the switch-camera button to choose the front or rear camera.
