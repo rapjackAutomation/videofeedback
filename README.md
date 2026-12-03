@@ -18,10 +18,10 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 - The camera is **Cam 1**. Use the **Wiring** editor to choose up to two inputs (Cam 1, 2 or 3 outputs, including a camera's own past frame) for **Cam 2** and **Cam 3**, each with a level slider. Inputs are combined by adding pixel colors. Cam 2 and Cam 3 outputs start black, and Cam 2/3 read other cameras' previous frame (Cam 1 is live).
 - Small previews under the stage show every camera's output; tap one to display it.
 - Choose which camera output the display and recording show (default Cam 3).
-- Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS; adjust with the roll slider). The slider under the stage zooms their inputs (down to 20%). Four joysticks in the stage corners set the position of each input (2A, 2B, 3A, 3B); **Recenter** resets them. Every stage reads the previous frame's outputs.
+- Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS; adjust with the roll slider). The slider under the stage zooms their inputs (down to 20%). A joystick appears in a stage corner for each input wired to its own camera (self feedback) and sets that image's position; **Recenter** resets them. Every stage reads the previous frame's outputs.
 - Buttons under the stage switch Cam 1's source on the fly (also in full screen). The source can be the camera, Cam 3's previous output, a built-in sample image (pineapple, crystal, shoe) or an image you load (kept for this session only).
 - Tap the full-screen button on the stage to view it full screen.
-- Each camera has its own filter buttons (hue spin, acid, neon, invert, sepia, mono, glow); tap one to turn it on and use its slider to adjust it.
+- Each camera has its own filter buttons (hue spin, acid, neon, invert, sepia, mono, glow); tap one to turn it on and use its slider to adjust it. Filters are also available in full screen. Use **Cam 1 level** and the input levels to keep a full loop from washing out to white.
 - Use the switch-camera button to choose the front or rear camera.
 - Adjust feedback, loop scale, filters, and color shifts while the preview is live.
 - Tap **Record**, then **Stop & save** to download the video to your device.

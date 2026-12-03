@@ -198,20 +198,30 @@
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
       .stage-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
       .stage-slider { display: grid; grid-template-columns: 64px 1fr; align-items: center; color: #d6d5dc; font-size: 11px; }
-      .source-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+      .source-bar { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+      .stage-wrap:fullscreen .source-bar, .stage-wrap.is-fullscreen .source-bar { flex-wrap: nowrap; overflow-x: auto; }
+      .stage-wrap:fullscreen .source-bar button, .stage-wrap.is-fullscreen .source-bar button { flex: none; padding: 4px 9px; font-size: 10px; }
+      #filterPanels { min-width: 0; }
       .source-bar button { padding: 7px 11px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; cursor: pointer; }
       .source-bar button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
       .stage-wrap:fullscreen, .stage-wrap.is-fullscreen {
         position: fixed; inset: 0; z-index: 50; padding: 10px;
-        display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto auto;
+        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto auto; gap: 4px; overflow: hidden;
       }
       .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; min-height: 0; border-radius: 14px; }
+      .joy[hidden] { display: none; }
       .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
       .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
       .joy-knob { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--lime); box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
       .joy[data-corner="tl"] { top: 54px; left: 10px; } .joy[data-corner="tr"] { top: 54px; right: 10px; }
       .joy[data-corner="bl"] { bottom: 10px; left: 10px; } .joy[data-corner="br"] { bottom: 10px; right: 10px; }
       .filter-panel { margin-top: 14px; }
+      .stage-wrap:fullscreen .filter-panel, .stage-wrap.is-fullscreen .filter-panel { min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0 0 3px; }
+      .stage-wrap:fullscreen .filter-panel .slider-label, .stage-wrap.is-fullscreen .filter-panel .slider-label { margin: 0; font-size: 10px; white-space: nowrap; }
+      .stage-wrap:fullscreen .filter-panel .slider-value, .stage-wrap.is-fullscreen .filter-panel .slider-value { display: none; }
+      .stage-wrap:fullscreen .filter-buttons, .stage-wrap.is-fullscreen .filter-buttons { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; margin: 0; gap: 4px; }
+      .stage-wrap:fullscreen .filter-buttons button, .stage-wrap.is-fullscreen .filter-buttons button { flex: none; padding: 3px 8px; font-size: 10px; }
+      .stage-wrap:fullscreen .filter-panel input, .stage-wrap.is-fullscreen .filter-panel input { width: 80px; }
       .filter-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
       .filter-buttons button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; cursor: pointer; }
       .filter-buttons button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
@@ -344,10 +354,10 @@
             </div>
           </div>
           <div class="slider-row wire-row">
-            <span class="slider-label"><span>Cam 2 input B</span><span class="slider-value" id="gain2bValue">60%</span></span>
+            <span class="slider-label"><span>Cam 2 input B</span><span class="slider-value" id="gain2bValue">45%</span></span>
             <div class="filter-line">
               <select id="src2b" aria-label="Cam 2 input B source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2" selected>Cam 2 out</option><option value="3">Cam 3 out</option></select>
-              <input id="gain2b" type="range" min="0" max="100" value="60" aria-label="Cam 2 input B level">
+              <input id="gain2b" type="range" min="0" max="100" value="45" aria-label="Cam 2 input B level">
             </div>
           </div>
           <div class="slider-row wire-row">
@@ -358,10 +368,10 @@
             </div>
           </div>
           <div class="slider-row wire-row">
-            <span class="slider-label"><span>Cam 3 input B</span><span class="slider-value" id="gain3bValue">60%</span></span>
+            <span class="slider-label"><span>Cam 3 input B</span><span class="slider-value" id="gain3bValue">45%</span></span>
             <div class="filter-line">
               <select id="src3b" aria-label="Cam 3 input B source"><option value="0">— none</option><option value="1">Cam 1 out</option><option value="2">Cam 2 out</option><option value="3" selected>Cam 3 out</option></select>
-              <input id="gain3b" type="range" min="0" max="100" value="60" aria-label="Cam 3 input B level">
+              <input id="gain3b" type="range" min="0" max="100" value="45" aria-label="Cam 3 input B level">
             </div>
           </div>
           <div class="slider-row wire-row">
@@ -378,6 +388,10 @@
               <select id="cam1src" aria-label="Cam 1 source"><option value="camera">Camera</option><option value="cam3">Cam 3 out</option><optgroup label="Images" id="imageGroup"></optgroup><option value="upload">Load image…</option></select>
               <input id="imageFile" type="file" accept="image/*" hidden>
             </div>
+          </div>
+          <div class="slider-row">
+            <label class="slider-label" for="level1"><span>Cam 1 level</span><span class="slider-value" id="level1Value">100%</span></label>
+            <input id="level1" type="range" min="0" max="100" value="100" aria-label="Cam 1 level">
           </div>
           <div id="filterPanels"></div>
         </section>
@@ -463,8 +477,17 @@
           if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
             canvas.height = height;
-            layers.forEach(l => { l.el.width = width; l.el.height = height; });
-            clearLayers();
+            layers.forEach(l => {
+              const old = document.createElement("canvas");
+              old.width = l.el.width;
+              old.height = l.el.height;
+              old.getContext("2d").drawImage(l.el, 0, 0);
+              l.el.width = width;
+              l.el.height = height;
+              l.c.fillStyle = "#000";
+              l.c.fillRect(0, 0, width, height);
+              l.c.drawImage(old, 0, 0, width, height);
+            });
           }
         }
 
@@ -474,6 +497,7 @@
         const imageGroup = $("#imageGroup");
 
         const sourceBar = $("#sourceBar");
+        const level1 = $("#level1");
 
         function syncSourceButtons() {
           sourceBar.querySelectorAll("button[data-src]").forEach(b => {
@@ -586,20 +610,26 @@
           prev2.c.drawImage(cam2.el, 0, 0);
           prev3.c.drawImage(cam3.el, 0, 0);
 
-          cam1.c.save();
-          cam1.c.fillStyle = "#000";
-          cam1.c.fillRect(0, 0, width, height);
-          cam1.c.filter = filterFor(1);
           const choice = cam1src.value;
+          let drawable = null;
           if (choice === "camera") {
-            drawImageCover(cam1.c, video, video.videoWidth, video.videoHeight, width, height);
+            if (video.videoWidth) drawable = [video, video.videoWidth, video.videoHeight];
           } else if (choice === "cam3") {
-            cam1.c.drawImage(prev3.el, 0, 0, width, height);
+            drawable = [prev3.el, width, height];
           } else if (library[choice]) {
             const image = library[choice];
-            drawImageCover(cam1.c, image, image.naturalWidth || image.width, image.naturalHeight || image.height, width, height);
+            const w = image.naturalWidth || image.width, h = image.naturalHeight || image.height;
+            if (w && h) drawable = [image, w, h];
           }
-          cam1.c.restore();
+          if (drawable) {
+            cam1.c.save();
+            cam1.c.fillStyle = "#000";
+            cam1.c.fillRect(0, 0, width, height);
+            cam1.c.globalAlpha = Number(level1.value) / 100;
+            cam1.c.filter = filterFor(1);
+            drawImageCover(cam1.c, drawable[0], drawable[1], drawable[2], width, height);
+            cam1.c.restore();
+          }
           const current = { 1: cam1.el, 2: cam2.el, 3: cam3.el };
           const snapshot = { 1: prev1.el, 2: prev2.el, 3: prev3.el };
 
@@ -615,7 +645,7 @@
               const from = Number(src.value);
               if (!from) return;
               const image = snapshot[from];
-              const pos = joyPos[`${k}${i ? "b" : "a"}`];
+              const pos = from === k ? joyPos[`${k}${i ? "b" : "a"}`] : { x: 0, y: 0 };
               c.save();
               c.globalAlpha = Number(gain.value) / 100;
               c.filter = filterFor(k);
@@ -801,6 +831,7 @@
         });
 
         const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
+        bind(level1, $("#level1Value"), v => `${v}%`);
         bind(roll, $("#rollValue"), v => `${v}%`);
         [1, 2, 3].forEach(n => {
           const panel = document.createElement("div");
@@ -834,7 +865,15 @@
         });
 
         const joys = [];
+        function updateJoys() {
+          joys.forEach(j => {
+            const self = Number(wires[j.k][j.i].src.value) === j.k;
+            j.pad.hidden = !self;
+            if (!self) { joyPos[j.id].x = 0; joyPos[j.id].y = 0; j.place(); }
+          });
+        }
         [["2a", "2A", "tl"], ["2b", "2B", "tr"], ["3a", "3A", "bl"], ["3b", "3B", "br"]].forEach(([id, label, corner]) => {
+          const k = Number(label[0]), i = label[1] === "B" ? 1 : 0;
           const pad = document.createElement("div");
           pad.className = "joy";
           pad.dataset.label = label;
@@ -859,8 +898,10 @@
           pad.addEventListener("pointerdown", event => { pad.setPointerCapture(event.pointerId); move(event); });
           pad.addEventListener("pointermove", event => { if (pad.hasPointerCapture(event.pointerId)) move(event); });
           stage.append(pad);
-          joys.push({ id, place });
+          joys.push({ id, place, pad, k, i });
         });
+        [2, 3].forEach(k => wires[k].forEach(w => w.src.addEventListener("change", updateJoys)));
+        updateJoys();
         const recenter = document.createElement("button");
         recenter.type = "button";
         recenter.textContent = "Recenter";
@@ -875,9 +916,19 @@
         }));
         displaySel.addEventListener("change", drawDiagram);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+        const filterPanels = $("#filterPanels");
+        const filterHome = filterPanels.parentElement;
+        function syncFullscreenUI() {
+          const on = stageWrap.classList.contains("is-fullscreen") || fsElement() === stageWrap;
+          if (on) stageWrap.insertBefore(filterPanels, stageWrap.querySelector(".zoom-row"));
+          else filterHome.append(filterPanels);
+        }
+        document.addEventListener("fullscreenchange", syncFullscreenUI);
+        document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
         fullscreenButton.addEventListener("click", async () => {
           if (stageWrap.classList.contains("is-fullscreen") || fsElement()) {
             stageWrap.classList.remove("is-fullscreen");
+            syncFullscreenUI();
             if (fsElement()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
             return;
           }
@@ -887,6 +938,7 @@
             await request.call(stageWrap);
           } catch {
             stageWrap.classList.add("is-fullscreen");
+            syncFullscreenUI();
           }
         });
         thumbs.forEach((t, i) => t.parentElement.addEventListener("click", () => {
