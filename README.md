@@ -18,7 +18,8 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 - The camera is **Cam 1**. Use the **Wiring** editor to choose up to two inputs (Cam 1, 2 or 3 outputs, including a camera's own past frame) for **Cam 2** and **Cam 3**, each with a level slider. Inputs are combined by adding pixel colors. Cam 2 and Cam 3 outputs start black, and Cam 2/3 read other cameras' previous frame (Cam 1 is live).
 - Small previews under the stage show every camera's output; tap one to display it.
 - Choose which camera output the display and recording show (default Cam 3).
-- Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS; adjust with the roll slider). The slider under the stage zooms their inputs; the vertical slider beside it moves each camera's own feedback image up or down before combining.
+- Cam 2 and Cam 3 inputs rotate with device roll (allow motion access on iOS; adjust with the roll slider). The slider under the stage zooms their inputs; the **Shift** slider moves each camera's own feedback image up or down before combining.
+- Cam 1's source can be the camera, Cam 3's previous output, a built-in sample image (pineapple, crystal, shoe) or an image you load (kept for this session only).
 - Tap the full-screen button on the stage to view it full screen.
 - Each camera has its own filter and color shift.
 - Use the switch-camera button to choose the front or rear camera.

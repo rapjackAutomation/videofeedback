@@ -195,10 +195,8 @@
 
       .filter-line { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
       select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
-      .stage-wrap { position: relative; display: grid; grid-template-columns: 1fr 30px; grid-template-rows: 1fr 26px; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
-      .stage-wrap .stage { grid-column: 1; grid-row: 1; }
-      .shift-slider { grid-column: 2; grid-row: 1; width: 24px; height: 100%; writing-mode: vertical-lr; direction: rtl; }
-      .zoom-slider { grid-column: 1; grid-row: 2; width: 100%; }
+      .stage-wrap { position: relative; display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-height: 0; background: #101116; }
+      .stage-slider { display: grid; grid-template-columns: 64px 1fr; align-items: center; color: #d6d5dc; font-size: 11px; }
       .stage-wrap:fullscreen, .stage-wrap.is-fullscreen { position: fixed; inset: 0; z-index: 50; padding: 10px; }
       .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; border-radius: 14px; }
       .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -208,7 +206,8 @@
       .wire-editor { margin-bottom: 14px; padding: 8px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,.25); }
       .wire-editor svg { display: block; width: 100%; height: auto; }
       .wire-row select { width: 100%; }
-      .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 15px; }
+      .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+      .topbar { margin-bottom: 12px; }
       .primary-button, .record-button {
         min-height: 50px;
         border: 0;
@@ -267,6 +266,17 @@
       </header>
 
       <main>
+        <section class="topbar" aria-label="Camera start">
+          <div class="button-row">
+            <button class="primary-button" id="cameraButton" type="button">
+              <svg id="cameraButtonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 10 5-3v10l-5-3"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>
+              <span id="cameraButtonLabel">Start camera</span>
+            </button>
+            <button class="record-button" id="recordButton" type="button" disabled><span class="record-indicator"></span><span id="recordLabel">Record</span></button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite">For camera access, open this page over HTTPS.</p>
+        </section>
+
         <section class="intro">
           <h1>Make a little<br>visual feedback.</h1>
           <p>Point your camera. Shape the loop. Save a clip right here.</p>
@@ -295,8 +305,8 @@
             </button>
           </div>
         </section>
-        <input id="shift" class="shift-slider" type="range" min="-50" max="50" value="0" aria-label="Move each camera's own feedback image up or down" title="Feedback vertical shift">
-        <input id="zoom" class="zoom-slider" type="range" min="70" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs" title="Zoom">
+        <label class="stage-slider"><span>Zoom</span><input id="zoom" type="range" min="70" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
+        <label class="stage-slider"><span>Shift ↕</span><input id="shift" type="range" min="-50" max="50" value="0" aria-label="Move each camera's own feedback image up or down"></label>
         </div>
 
         <section class="thumbs" aria-label="Each camera output">
@@ -346,6 +356,13 @@
             <label class="slider-label" for="roll"><span>Device roll → input rotation (cams 2 &amp; 3)</span><span class="slider-value" id="rollValue">100%</span></label>
             <input id="roll" type="range" min="0" max="200" value="100" aria-label="Roll sensitivity">
           </div>
+          <div class="slider-row wire-row">
+            <span class="slider-label"><span>Cam 1 source</span></span>
+            <div class="filter-line">
+              <select id="cam1src" aria-label="Cam 1 source"><option value="camera">Camera</option><option value="cam3">Cam 3 out</option><optgroup label="Images" id="imageGroup"></optgroup><option value="upload">Load image…</option></select>
+              <input id="imageFile" type="file" accept="image/*" hidden>
+            </div>
+          </div>
           <div class="slider-row filter-row">
             <span class="slider-label"><span>Cam 1 filter</span><span class="slider-value" id="hue1Value">0°</span></span>
             <div class="filter-line">
@@ -373,14 +390,6 @@
               <input id="hue3" type="range" min="0" max="360" value="0" aria-label="Camera 3 color shift">
             </div>
           </div>
-          <div class="button-row">
-            <button class="primary-button" id="cameraButton" type="button">
-              <svg id="cameraButtonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 10 5-3v10l-5-3"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>
-              <span id="cameraButtonLabel">Start camera</span>
-            </button>
-            <button class="record-button" id="recordButton" type="button" disabled><span class="record-indicator"></span><span id="recordLabel">Record</span></button>
-          </div>
-          <p class="status" id="status" role="status" aria-live="polite">For camera access, open this page over HTTPS.</p>
         </section>
       </main>
 
@@ -461,9 +470,63 @@
           }
         }
 
-        function drawVideoCover(target, width, height) {
-          const sourceWidth = video.videoWidth;
-          const sourceHeight = video.videoHeight;
+        const library = {};
+        const cam1src = $("#cam1src");
+        const imageFile = $("#imageFile");
+        const imageGroup = $("#imageGroup");
+
+        function addImage(key, label, source) {
+          library[key] = source;
+          const option = document.createElement("option");
+          option.value = key;
+          option.textContent = label;
+          imageGroup.append(option);
+          return option;
+        }
+
+        function makeSample(emoji) {
+          const el = document.createElement("canvas");
+          el.width = el.height = 512;
+          const c = el.getContext("2d");
+          c.fillStyle = "#2a2d3a";
+          c.fillRect(0, 0, 512, 512);
+          c.font = "380px sans-serif";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(emoji, 256, 280);
+          return el;
+        }
+
+        addImage("pineapple", "Pineapple", makeSample("🍍"));
+        addImage("crystal", "Crystal", makeSample("💎"));
+        addImage("shoe", "Shoe", makeSample("👟"));
+
+        cam1src.addEventListener("change", () => {
+          if (cam1src.value === "upload") {
+            cam1src.value = cam1src.dataset.last || "camera";
+            imageFile.click();
+          } else {
+            cam1src.dataset.last = cam1src.value;
+          }
+        });
+        imageFile.addEventListener("change", () => {
+          const file = imageFile.files[0];
+          if (!file) return;
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => {
+            const key = `upload-${Date.now()}`;
+            addImage(key, file.name.slice(0, 24), img);
+            cam1src.value = key;
+            cam1src.dataset.last = key;
+            setStatus("Image loaded for this session only.");
+          };
+          img.onerror = () => { URL.revokeObjectURL(url); setStatus("Couldn't load that image.", true); };
+          img.src = url;
+          imageFile.value = "";
+        });
+
+        function drawImageCover(target, source, sourceWidth, sourceHeight, width, height) {
           if (!sourceWidth || !sourceHeight) return;
           const scale = Math.max(width / sourceWidth, height / sourceHeight);
           const cropWidth = width / scale;
@@ -471,11 +534,11 @@
           const sx = (sourceWidth - cropWidth) / 2;
           const sy = (sourceHeight - cropHeight) / 2;
           target.save();
-          if (facingMode === "user") {
+          if (source === video && facingMode === "user") {
             target.translate(width, 0);
             target.scale(-1, 1);
           }
-          target.drawImage(video, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
+          target.drawImage(source, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
           target.restore();
         }
 
@@ -489,13 +552,23 @@
           const zoomAmount = Number(zoom.value) / 100;
           const shiftY = -Number(shift.value) / 100 * height;
 
-          cam1.c.save();
-          cam1.c.filter = filterFor(1);
-          drawVideoCover(cam1.c, width, height);
-          cam1.c.restore();
-
           prev2.c.drawImage(cam2.el, 0, 0);
           prev3.c.drawImage(cam3.el, 0, 0);
+
+          cam1.c.save();
+          cam1.c.fillStyle = "#000";
+          cam1.c.fillRect(0, 0, width, height);
+          cam1.c.filter = filterFor(1);
+          const choice = cam1src.value;
+          if (choice === "camera") {
+            drawImageCover(cam1.c, video, video.videoWidth, video.videoHeight, width, height);
+          } else if (choice === "cam3") {
+            cam1.c.drawImage(prev3.el, 0, 0, width, height);
+          } else if (library[choice]) {
+            const image = library[choice];
+            drawImageCover(cam1.c, image, image.naturalWidth || image.width, image.naturalHeight || image.height, width, height);
+          }
+          cam1.c.restore();
           const current = { 1: cam1.el, 2: cam2.el, 3: cam3.el };
           const snapshot = { 2: prev2.el, 3: prev3.el };
 
