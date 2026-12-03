@@ -220,9 +220,15 @@
       .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
       .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
       .joy-knob { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--lime); box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
-      .joy[data-corner="tl"] { top: 54px; left: 10px; } .joy[data-corner="tr"] { top: 54px; right: 10px; }
+      .joy[data-corner="tl"] { top: calc(var(--top-h, 0px) + 60px); left: 10px; } .joy[data-corner="tr"] { top: calc(var(--top-h, 0px) + 60px); right: 10px; }
       .joy[data-corner="bl"] { bottom: calc(var(--overlay-h, 0px) + 10px); left: 10px; } .joy[data-corner="br"] { bottom: calc(var(--overlay-h, 0px) + 10px); right: 10px; }
-      .filter-panel { margin-top: 14px; }
+      .stage-top { position: absolute; z-index: 4; left: 0; right: 0; top: 54px; padding: 0 12px; pointer-events: none; }
+      .stage-top #filterPanels { pointer-events: auto; }
+      .stage-wrap:fullscreen .stage-top, .stage-wrap.is-fullscreen .stage-top { left: 10px; right: 10px; top: 64px; }
+      .filter-panel { min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0 0 3px; text-shadow: 0 1px 3px #000; }
+      .filter-panel .slider-label { margin: 0; font-size: 10px; white-space: nowrap; }
+      .filter-panel .filter-buttons { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; margin: 0; gap: 4px; }
+      .filter-panel .filter-buttons button { flex: none; padding: 3px 8px; font-size: 10px; }
       .stage-wrap:fullscreen .filter-panel, .stage-wrap.is-fullscreen .filter-panel { min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0 0 3px; }
       .stage-wrap:fullscreen .filter-panel .slider-label, .stage-wrap.is-fullscreen .filter-panel .slider-label { margin: 0; font-size: 10px; white-space: nowrap; }
       .stage-wrap:fullscreen .filter-panel .slider-value, .stage-wrap.is-fullscreen .filter-panel .slider-value { display: none; }
@@ -325,18 +331,19 @@
             </button>
           </div>
         </section>
+        <div class="stage-top" id="stageTop"><div id="filterPanels"></div></div>
         <div class="stage-overlay" id="stageOverlay">
+        <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
         <div class="wire-mix" id="wireMix">
-          <div class="mix-row"><span>Cam 2</span><select id="src2a" aria-label="Cam 2 input A"><option value="0">—</option><option value="1" selected>Cam 1</option><option value="2">Cam 2</option><option value="3">Cam 3</option></select><input id="mix2" type="range" min="0" max="100" value="50" aria-label="Cam 2 mix between input A and B"><select id="src2b" aria-label="Cam 2 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select></div>
-          <div class="mix-row"><span>Cam 3</span><select id="src3a" aria-label="Cam 3 input A"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select><input id="mix3" type="range" min="0" max="100" value="50" aria-label="Cam 3 mix between input A and B"><select id="src3b" aria-label="Cam 3 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2">Cam 2</option><option value="3" selected>Cam 3</option></select></div>
           <div class="gain-row"><span>Gain</span>
             <label>1<input id="level1" type="range" min="0" max="300" value="100" aria-label="Cam 1 input gain"></label>
             <label>2<input id="gain2" type="range" min="0" max="300" value="100" aria-label="Cam 2 input gain"></label>
             <label>3<input id="gain3" type="range" min="0" max="300" value="100" aria-label="Cam 3 input gain"></label>
           </div>
+          <div class="mix-row"><span>Cam 2</span><select id="src2a" aria-label="Cam 2 input A"><option value="0">—</option><option value="1" selected>Cam 1</option><option value="2">Cam 2</option><option value="3">Cam 3</option></select><input id="mix2" type="range" min="0" max="100" value="50" aria-label="Cam 2 mix between input A and B"><select id="src2b" aria-label="Cam 2 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select></div>
+          <div class="mix-row"><span>Cam 3</span><select id="src3a" aria-label="Cam 3 input A"><option value="0">—</option><option value="1">Cam 1</option><option value="2" selected>Cam 2</option><option value="3">Cam 3</option></select><input id="mix3" type="range" min="0" max="100" value="50" aria-label="Cam 3 mix between input A and B"><select id="src3b" aria-label="Cam 3 input B"><option value="0">—</option><option value="1">Cam 1</option><option value="2">Cam 2</option><option value="3" selected>Cam 3</option></select></div>
         </div>
-        <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         </div>
         </div>
 
@@ -362,7 +369,6 @@
               <input id="imageFile" type="file" accept="image/*" hidden>
             </div>
           </div>
-          <div id="filterPanels"></div>
         </section>
       </main>
 
@@ -487,7 +493,7 @@
         const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
         const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
-        const JOY_SPEED = .08;
+        const JOY_SPEED = .3;
         let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
@@ -707,6 +713,31 @@
             c.fillRect(0, 0, width, height);
             c.globalCompositeOperation = "lighter";
             const weights = weightsFor(k);
+            // A self-feedback input drifts at the joystick speed; its partner input is held at the accumulated
+            // offset, so the image stays put once the joystick is released
+            const shifts = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
+            const held = { x: 0, y: 0 };
+            wires[k].forEach(({ src }, i) => {
+              if (Number(src.value) !== k) return;
+              const joy = joyPos[`${k}${i ? "b" : "a"}`], offset = joyOffset[`${k}${i ? "b" : "a"}`];
+              if (offset.reset) {
+                shifts[i].x = -offset.x;
+                shifts[i].y = -offset.y;
+                offset.x = offset.y = 0;
+                offset.reset = false;
+              } else {
+                shifts[i].x = Math.sign(joy.x) * Math.abs(joy.x) ** 1.5 * JOY_SPEED;
+                shifts[i].y = Math.sign(joy.y) * Math.abs(joy.y) ** 1.5 * JOY_SPEED;
+                offset.x += shifts[i].x;
+                offset.y += shifts[i].y;
+              }
+              held.x = offset.x;
+              held.y = offset.y;
+            });
+            const selfCount = wires[k].filter(({ src }) => Number(src.value) === k).length;
+            if (selfCount === 1) wires[k].forEach(({ src }, i) => {
+              if (Number(src.value) !== k) { shifts[i].x = held.x; shifts[i].y = held.y; }
+            });
             wires[k].forEach(({ src }, i) => {
               const from = Number(src.value);
               if (!from) return;
@@ -717,21 +748,9 @@
                 applyMatrix(x, matrixFor(k));
                 image = x.canvas;
               }
-              let shiftX = 0, shiftY = 0;
-              if (from === k) {
-                const id = `${k}${i ? "b" : "a"}`, joy = joyPos[id], offset = joyOffset[id];
-                if (offset.reset) {
-                  shiftX = -offset.x;
-                  shiftY = -offset.y;
-                  offset.x = offset.y = 0;
-                  offset.reset = false;
-                } else {
-                  shiftX = Math.sign(joy.x) * Math.abs(joy.x) ** 1.5 * JOY_SPEED;
-                  shiftY = Math.sign(joy.y) * Math.abs(joy.y) ** 1.5 * JOY_SPEED;
-                  offset.x += shiftX;
-                  offset.y += shiftY;
-                }
-              }
+              // A self-feedback input drifts by the joystick speed; the other input is held at the accumulated
+              // offset so the image stays put when the joystick is released
+              const { x: shiftX, y: shiftY } = shifts[i];
               eachPass(weights[i] * gainOf(gains[k]), alpha => {
                 c.save();
                 c.globalAlpha = alpha;
@@ -1080,13 +1099,7 @@
         [mixes[2], mixes[3], level1, gains[2], gains[3], cam1src].forEach(el => el.addEventListener("input", updateLongevity));
         cam1src.addEventListener("change", updateLongevity);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
-        const filterPanels = $("#filterPanels");
-        const filterHome = filterPanels.parentElement;
-        function syncFullscreenUI() {
-          const on = stageWrap.classList.contains("is-fullscreen") || fsElement() === stageWrap;
-          if (on) $("#stageOverlay").append(filterPanels);
-          else filterHome.append(filterPanels);
-        }
+        function syncFullscreenUI() {}
         document.addEventListener("fullscreenchange", syncFullscreenUI);
         document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
         fullscreenButton.addEventListener("click", async () => {
@@ -1113,6 +1126,7 @@
         drawDiagram();
         syncSourceButtons();
         new ResizeObserver(resizeCanvas).observe(stage);
+        new ResizeObserver(() => stageWrap.style.setProperty("--top-h", `${$("#stageTop").offsetHeight}px`)).observe($("#stageTop"));
         new ResizeObserver(() => stageWrap.style.setProperty("--overlay-h", `${$("#stageOverlay").offsetHeight}px`)).observe($("#stageOverlay"));
         recordButton.disabled = !canvas.captureStream || !window.MediaRecorder;
         livePill.dataset.state = "live";
