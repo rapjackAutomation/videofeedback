@@ -117,6 +117,7 @@
         padding: 30px;
         text-align: center;
       }
+      .stage-placeholder[hidden] { display: none; }
       .placeholder-content { max-width: 270px; }
       .camera-glyph {
         width: 58px;
@@ -202,15 +203,18 @@
       .source-bar button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
       .stage-wrap:fullscreen, .stage-wrap.is-fullscreen {
         position: fixed; inset: 0; z-index: 50; padding: 10px;
-        display: grid; grid-template-columns: 1fr 40px; grid-template-rows: minmax(0, 1fr) auto auto;
-        grid-template-areas: "stage shift" "src src" "zoom zoom";
+        display: grid; grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto auto;
       }
-      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { grid-area: stage; max-height: none; min-height: 0; border-radius: 14px; }
-      .stage-wrap:fullscreen .source-bar, .stage-wrap.is-fullscreen .source-bar { grid-area: src; }
-      .stage-wrap:fullscreen .zoom-row, .stage-wrap.is-fullscreen .zoom-row { grid-area: zoom; }
-      .stage-wrap:fullscreen .shift-row, .stage-wrap.is-fullscreen .shift-row { grid-area: shift; display: flex; justify-content: center; }
-      .stage-wrap:fullscreen .shift-row span, .stage-wrap.is-fullscreen .shift-row span { display: none; }
-      .stage-wrap:fullscreen .shift-row input, .stage-wrap.is-fullscreen .shift-row input { width: 28px; height: 100%; writing-mode: vertical-lr; direction: rtl; }
+      .stage-wrap:fullscreen .stage, .stage-wrap.is-fullscreen .stage { max-height: none; min-height: 0; border-radius: 14px; }
+      .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
+      .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
+      .joy-knob { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--lime); box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+      .joy[data-corner="tl"] { top: 54px; left: 10px; } .joy[data-corner="tr"] { top: 54px; right: 10px; }
+      .joy[data-corner="bl"] { bottom: 10px; left: 10px; } .joy[data-corner="br"] { bottom: 10px; right: 10px; }
+      .filter-panel { margin-top: 14px; }
+      .filter-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+      .filter-buttons button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 99px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; cursor: pointer; }
+      .filter-buttons button[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #17190f; font-weight: 700; }
       .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
       .thumb { padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #000; color: #ddd; font-size: 10px; cursor: pointer; }
       .thumb canvas { display: block; width: 100%; height: auto; min-height: 40px; background: #000; }
@@ -318,8 +322,7 @@
           </div>
         </section>
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
-        <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="70" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
-        <label class="stage-slider shift-row"><span>Shift ↕</span><input id="shift" type="range" min="-50" max="50" value="0" aria-label="Move each camera's own feedback image up or down"></label>
+        <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         </div>
 
         <section class="thumbs" aria-label="Each camera output">
@@ -376,33 +379,7 @@
               <input id="imageFile" type="file" accept="image/*" hidden>
             </div>
           </div>
-          <div class="slider-row filter-row">
-            <span class="slider-label"><span>Cam 1 filter</span><span class="slider-value" id="hue1Value">0°</span></span>
-            <div class="filter-line">
-              <select id="filter1" aria-label="Camera 1 filter">
-                <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
-              </select>
-              <input id="hue1" type="range" min="0" max="360" value="0" aria-label="Camera 1 color shift">
-            </div>
-          </div>
-          <div class="slider-row filter-row">
-            <span class="slider-label"><span>Cam 2 filter</span><span class="slider-value" id="hue2Value">0°</span></span>
-            <div class="filter-line">
-              <select id="filter2" aria-label="Camera 2 filter">
-                <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
-              </select>
-              <input id="hue2" type="range" min="0" max="360" value="0" aria-label="Camera 2 color shift">
-            </div>
-          </div>
-          <div class="slider-row filter-row">
-            <span class="slider-label"><span>Cam 3 filter</span><span class="slider-value" id="hue3Value">0°</span></span>
-            <div class="filter-line">
-              <select id="filter3" aria-label="Camera 3 filter">
-                <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
-              </select>
-              <input id="hue3" type="range" min="0" max="360" value="0" aria-label="Camera 3 color shift">
-            </div>
-          </div>
+          <div id="filterPanels"></div>
         </section>
       </main>
 
@@ -427,7 +404,6 @@
         const $ = id => document.querySelector(id);
         const roll = $("#roll");
         const zoom = $("#zoom");
-        const shift = $("#shift");
         const stageWrap = $("#stageWrap");
         const fullscreenButton = $("#fullscreenButton");
         const displaySel = $("#display");
@@ -437,19 +413,28 @@
           3: ["a", "b"].map(k => ({ src: $(`#src3${k}`), gain: $(`#gain3${k}`) }))
         };
         const thumbs = [1, 2, 3].map(n => $(`#thumb${n}`));
-        const hues = [null, $("#hue1"), $("#hue2"), $("#hue3")];
-        const filters = [null, $("#filter1"), $("#filter2"), $("#filter3")];
-        const filterFor = n => {
-          const named = filters[n].value;
-          return `hue-rotate(${hues[n].value}deg)${named === "none" ? "" : " " + named}`;
+        const FILTERS = {
+          hue: ["Hue spin", v => `hue-rotate(${v * 3.6}deg)`],
+          acid: ["Acid", v => `hue-rotate(${v * 3.6}deg) saturate(3) contrast(1.4)`],
+          neon: ["Neon", v => `saturate(${1 + v / 12}) contrast(${1 + v / 50})`],
+          invert: ["Invert", v => `invert(${v}%)`],
+          sepia: ["Sepia", v => `sepia(${v}%) hue-rotate(${v}deg)`],
+          mono: ["Mono", v => `grayscale(${v}%)`],
+          glow: ["Glow", v => `brightness(${1 + v / 40}) saturate(${1 + v / 25})`]
         };
+        const filterState = { 1: { key: null, amount: 50 }, 2: { key: null, amount: 50 }, 3: { key: null, amount: 50 } };
+        const filterFor = n => {
+          const { key, amount } = filterState[n];
+          return key ? FILTERS[key][1](amount) : "none";
+        };
+        const joyPos = { "2a": { x: 0, y: 0 }, "2b": { x: 0, y: 0 }, "3a": { x: 0, y: 0 }, "3b": { x: 0, y: 0 } };
         const makeLayer = () => {
           const el = document.createElement("canvas");
           return { el, c: el.getContext("2d") };
         };
         const cam1 = makeLayer(), cam2 = makeLayer(), cam3 = makeLayer();
-        const prev2 = makeLayer(), prev3 = makeLayer();
-        const layers = [cam1, cam2, cam3, prev2, prev3];
+        const prev1 = makeLayer(), prev2 = makeLayer(), prev3 = makeLayer();
+        const layers = [cam1, cam2, cam3, prev1, prev2, prev3];
         let rollDeg = 0, rollTarget = 0;
         let stream = null;
         let facingMode = "user";
@@ -596,8 +581,8 @@
           rollDeg += (rollTarget - rollDeg) * .2;
           const angle = rollDeg * Number(roll.value) / 100 * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
-          const shiftY = -Number(shift.value) / 100 * height;
 
+          prev1.c.drawImage(cam1.el, 0, 0);
           prev2.c.drawImage(cam2.el, 0, 0);
           prev3.c.drawImage(cam3.el, 0, 0);
 
@@ -616,7 +601,7 @@
           }
           cam1.c.restore();
           const current = { 1: cam1.el, 2: cam2.el, 3: cam3.el };
-          const snapshot = { 2: prev2.el, 3: prev3.el };
+          const snapshot = { 1: prev1.el, 2: prev2.el, 3: prev3.el };
 
           [[2, cam2], [3, cam3]].forEach(([k, layer]) => {
             const c = layer.c;
@@ -626,14 +611,15 @@
             c.fillStyle = "#000";
             c.fillRect(0, 0, width, height);
             c.globalCompositeOperation = "lighter";
-            wires[k].forEach(({ src, gain }) => {
+            wires[k].forEach(({ src, gain }, i) => {
               const from = Number(src.value);
               if (!from) return;
-              const image = from === 1 ? current[1] : snapshot[from];
+              const image = snapshot[from];
+              const pos = joyPos[`${k}${i ? "b" : "a"}`];
               c.save();
               c.globalAlpha = Number(gain.value) / 100;
               c.filter = filterFor(k);
-              c.translate(width / 2, height / 2 + (from === k ? shiftY : 0));
+              c.translate(width / 2 + pos.x * width / 2, height / 2 + pos.y * height / 2);
               c.rotate(angle);
               c.scale(zoomAmount, zoomAmount);
               c.drawImage(image, -width / 2, -height / 2, width, height);
@@ -816,7 +802,73 @@
 
         const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
         bind(roll, $("#rollValue"), v => `${v}%`);
-        [1, 2, 3].forEach(n => bind(hues[n], $(`#hue${n}Value`), v => `${v}°`));
+        [1, 2, 3].forEach(n => {
+          const panel = document.createElement("div");
+          panel.className = "filter-panel";
+          panel.innerHTML = `<div class="slider-label"><span>Cam ${n} filter</span><span class="slider-value"></span></div><div class="filter-buttons"></div><input type="range" min="0" max="100" value="50" aria-label="Cam ${n} active filter amount">`;
+          const buttons = panel.querySelector(".filter-buttons");
+          const slider = panel.querySelector("input");
+          const readout = panel.querySelector(".slider-value");
+          const refresh = () => {
+            const { key, amount } = filterState[n];
+            buttons.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.key === (key || ""))));
+            readout.textContent = key ? `${FILTERS[key][0]} · ${amount}` : "Off";
+            slider.disabled = !key;
+          };
+          const add = (key, label) => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.dataset.key = key || "";
+            b.textContent = label;
+            b.addEventListener("click", () => {
+              filterState[n].key = filterState[n].key === key ? null : key;
+              refresh();
+            });
+            buttons.append(b);
+          };
+          add(null, "Off");
+          Object.entries(FILTERS).forEach(([key, [label]]) => add(key, label));
+          slider.addEventListener("input", () => { filterState[n].amount = Number(slider.value); refresh(); });
+          $("#filterPanels").append(panel);
+          refresh();
+        });
+
+        const joys = [];
+        [["2a", "2A", "tl"], ["2b", "2B", "tr"], ["3a", "3A", "bl"], ["3b", "3B", "br"]].forEach(([id, label, corner]) => {
+          const pad = document.createElement("div");
+          pad.className = "joy";
+          pad.dataset.label = label;
+          pad.dataset.corner = corner;
+          pad.setAttribute("aria-label", `Position of cam ${label[0]} input ${label[1]}`);
+          const knob = document.createElement("div");
+          knob.className = "joy-knob";
+          pad.append(knob);
+          const place = () => {
+            knob.style.transform = `translate(${joyPos[id].x * 27}px, ${joyPos[id].y * 27}px)`;
+          };
+          const move = event => {
+            const r = pad.getBoundingClientRect();
+            const dx = (event.clientX - (r.left + r.width / 2)) / 27;
+            const dy = (event.clientY - (r.top + r.height / 2)) / 27;
+            const len = Math.hypot(dx, dy) || 1;
+            const k = Math.min(1, len) / len;
+            joyPos[id].x = dx * k;
+            joyPos[id].y = dy * k;
+            place();
+          };
+          pad.addEventListener("pointerdown", event => { pad.setPointerCapture(event.pointerId); move(event); });
+          pad.addEventListener("pointermove", event => { if (pad.hasPointerCapture(event.pointerId)) move(event); });
+          stage.append(pad);
+          joys.push({ id, place });
+        });
+        const recenter = document.createElement("button");
+        recenter.type = "button";
+        recenter.textContent = "Recenter";
+        recenter.addEventListener("click", () => {
+          joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; j.place(); });
+          zoom.value = "100";
+        });
+        sourceBar.append(recenter);
         [2, 3].forEach(k => ["a", "b"].forEach((l, i) => {
           bind(wires[k][i].gain, $(`#gain${k}${l}Value`), v => `${v}%`);
           wires[k][i].src.addEventListener("change", drawDiagram);
