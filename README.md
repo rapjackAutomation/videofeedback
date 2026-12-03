@@ -2,6 +2,10 @@
 
 A mobile-friendly visual feedback studio that uses your device camera to create and record live video loops.
 
+## Live demo
+
+👉 **https://rapjackautomation.github.io/videofeedback/**
+
 ## Open it on your phone
 
 The camera API requires a secure context, so serve this page over HTTPS (for example, with GitHub Pages) rather than opening the HTML file directly.
