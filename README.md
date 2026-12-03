@@ -15,8 +15,11 @@ To publish with GitHub Pages, open the repository's **Settings → Pages**, choo
 ## Use
 
 - Tap **Start camera** and allow the browser's camera permission prompt.
+- The camera is **Cam 1**. **Cam 2** blends Cam 1 with Cam 2's own previous frames; **Cam 3** blends Cam 2 with Cam 3's own previous frames. The display and recording show Cam 3.
+- Tilt (roll) your device to rotate how Cam 2 re-samples its image (allow motion access on iOS; adjust with the roll slider).
+- Each path has its own filter and color shift.
 - Use the switch-camera button to choose the front or rear camera.
-- Adjust feedback, loop scale, and color shift while the preview is live.
+- Adjust feedback, loop scale, filters, and color shifts while the preview is live.
 - Tap **Record**, then **Stop & save** to download the video to your device.
 
 The camera feed is processed locally in your browser and is not uploaded.

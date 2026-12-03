@@ -193,6 +193,8 @@
         cursor: pointer;
       }
 
+      .filter-line { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: center; }
+      select { min-height: 32px; border: 1px solid var(--line); border-radius: 9px; background: rgba(255,255,255,.06); color: #f5f4f1; font-size: 11px; }
       .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 15px; }
       .primary-button, .record-button {
         min-height: 50px;
@@ -270,7 +272,7 @@
             </div>
           </div>
           <div class="stage-actions">
-            <span class="stage-tag">Live canvas</span>
+            <span class="stage-tag">Cam 3 output</span>
             <button class="icon-button" id="flipButton" type="button" aria-label="Switch camera" title="Switch camera" disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3"/><path d="M3 12a6 6 0 0 1 10-4"/><path d="M13 5v3h-3"/><path d="M21 12a6 6 0 0 1-10 4"/><path d="M11 19v-3h3"/></svg>
             </button>
@@ -278,18 +280,49 @@
         </section>
 
         <section class="controls" aria-label="Feedback controls">
-          <div class="controls-heading"><strong>Shape your loop</strong><span>Changes are instant</span></div>
+          <div class="controls-heading"><strong>Cam 1 → Cam 2 → Cam 3</strong><span>Changes are instant</span></div>
+          <div class="slider-row filter-row">
+            <span class="slider-label"><span>Cam 1 filter · raw camera</span><span class="slider-value" id="hue1Value">0°</span></span>
+            <div class="filter-line">
+              <select id="filter1" aria-label="Camera 1 filter">
+                <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
+              </select>
+              <input id="hue1" type="range" min="0" max="360" value="0" aria-label="Camera 1 color shift">
+            </div>
+          </div>
+          <div class="slider-row filter-row">
+            <span class="slider-label"><span>Cam 2 filter · cam 1 + cam 2</span><span class="slider-value" id="hue2Value">0°</span></span>
+            <div class="filter-line">
+              <select id="filter2" aria-label="Camera 2 filter">
+                <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
+              </select>
+              <input id="hue2" type="range" min="0" max="360" value="0" aria-label="Camera 2 color shift">
+            </div>
+          </div>
+          <div class="slider-row filter-row">
+            <span class="slider-label"><span>Cam 3 filter · cam 2 + cam 3 (output)</span><span class="slider-value" id="hue3Value">0°</span></span>
+            <div class="filter-line">
+              <select id="filter3" aria-label="Camera 3 filter">
+                <option value="none">No filter</option><option value="grayscale(1)">Mono</option><option value="sepia(1)">Sepia</option><option value="invert(1)">Invert</option><option value="contrast(1.8)">Contrast</option><option value="saturate(3)">Vivid</option><option value="blur(3px)">Blur</option>
+              </select>
+              <input id="hue3" type="range" min="0" max="360" value="0" aria-label="Camera 3 color shift">
+            </div>
+          </div>
           <div class="slider-row">
-            <label class="slider-label" for="echo"><span>Feedback</span><span class="slider-value" id="echoValue">62%</span></label>
-            <input id="echo" type="range" min="0" max="90" value="62" aria-label="Feedback amount">
+            <label class="slider-label" for="mix2"><span>Cam 2 feedback (its own past)</span><span class="slider-value" id="mix2Value">62%</span></label>
+            <input id="mix2" type="range" min="0" max="90" value="62" aria-label="Cam 2 feedback amount">
+          </div>
+          <div class="slider-row">
+            <label class="slider-label" for="mix3"><span>Cam 3 feedback (its own past)</span><span class="slider-value" id="mix3Value">62%</span></label>
+            <input id="mix3" type="range" min="0" max="90" value="62" aria-label="Cam 3 feedback amount">
           </div>
           <div class="slider-row">
             <label class="slider-label" for="zoom"><span>Loop scale</span><span class="slider-value" id="zoomValue">106%</span></label>
             <input id="zoom" type="range" min="100" max="118" value="106" aria-label="Loop scale">
           </div>
           <div class="slider-row">
-            <label class="slider-label" for="hue"><span>Color shift</span><span class="slider-value" id="hueValue">0°</span></label>
-            <input id="hue" type="range" min="0" max="360" value="0" aria-label="Color shift">
+            <label class="slider-label" for="roll"><span>Device roll → cam 2 rotation</span><span class="slider-value" id="rollValue">100%</span></label>
+            <input id="roll" type="range" min="0" max="200" value="100" aria-label="Roll sensitivity">
           </div>
           <div class="button-row">
             <button class="primary-button" id="cameraButton" type="button">
@@ -320,21 +353,31 @@
         const status = document.querySelector("#status");
         const livePill = document.querySelector("#livePill");
         const liveLabel = document.querySelector("#liveLabel");
-        const echo = document.querySelector("#echo");
-        const zoom = document.querySelector("#zoom");
-        const hue = document.querySelector("#hue");
-        const values = {
-          echo: document.querySelector("#echoValue"),
-          zoom: document.querySelector("#zoomValue"),
-          hue: document.querySelector("#hueValue")
+        const $ = id => document.querySelector(id);
+        const zoom = $("#zoom");
+        const roll = $("#roll");
+        const mix = [null, null, $("#mix2"), $("#mix3")];
+        const hues = [null, $("#hue1"), $("#hue2"), $("#hue3")];
+        const filters = [null, $("#filter1"), $("#filter2"), $("#filter3")];
+        const filterFor = n => {
+          const named = filters[n].value;
+          return `hue-rotate(${hues[n].value}deg)${named === "none" ? "" : " " + named}`;
         };
+        const makeLayer = () => {
+          const el = document.createElement("canvas");
+          return { el, c: el.getContext("2d") };
+        };
+        // Layers: cam1, cam2, cam3, plus previous-frame copies of cam2 and cam3
+        const cam1 = makeLayer(), cam2 = makeLayer(), cam3 = makeLayer();
+        const prev2 = makeLayer(), prev3 = makeLayer();
+        const layers = [cam1, cam2, cam3, prev2, prev3];
+        let rollDeg = 0;
+        let rollTarget = 0;
         let stream = null;
         let facingMode = "user";
         let animationFrame = 0;
         let recording = null;
         let chunks = [];
-        let buffer = document.createElement("canvas");
-        let bufferContext = buffer.getContext("2d");
         let hasFrame = false;
 
         function setStatus(message, isError = false) {
@@ -350,8 +393,7 @@
           if (canvas.width !== width || canvas.height !== height) {
             canvas.width = width;
             canvas.height = height;
-            buffer.width = width;
-            buffer.height = height;
+            layers.forEach(l => { l.el.width = width; l.el.height = height; });
             hasFrame = false;
           }
         }
@@ -374,30 +416,48 @@
           target.restore();
         }
 
+        function feedbackStage(layer, prev, source, sourceFilter, amount, scale, angle, width, height) {
+          const c = layer.c;
+          prev.c.drawImage(layer.el, 0, 0);
+          if (hasFrame) {
+            c.fillStyle = "#171820";
+            c.fillRect(0, 0, width, height);
+            c.save();
+            c.globalAlpha = amount;
+            c.translate(width / 2, height / 2);
+            c.rotate(angle);
+            c.scale(scale, scale);
+            c.drawImage(prev.el, -width / 2, -height / 2, width, height);
+            c.restore();
+          } else {
+            c.fillStyle = "#171820";
+            c.fillRect(0, 0, width, height);
+          }
+          c.save();
+          c.globalAlpha = hasFrame ? .72 : 1;
+          c.filter = sourceFilter;
+          c.drawImage(source.el, 0, 0, width, height);
+          c.restore();
+        }
+
         function render() {
           if (!stream) return;
           resizeCanvas();
           const width = canvas.width;
           const height = canvas.height;
-          if (hasFrame) {
-            const amount = Number(echo.value) / 100;
-            ctx.save();
-            ctx.globalAlpha = amount;
-            ctx.translate(width / 2, height / 2);
-            const scale = Number(zoom.value) / 100;
-            ctx.scale(scale, scale);
-            ctx.drawImage(buffer, -width / 2, -height / 2, width, height);
-            ctx.restore();
-          } else {
-            ctx.fillStyle = "#171820";
-            ctx.fillRect(0, 0, width, height);
-          }
-          ctx.save();
-          ctx.globalAlpha = hasFrame ? .72 : 1;
-          ctx.filter = `hue-rotate(${hue.value}deg)`;
-          drawVideoCover(ctx, width, height);
-          ctx.restore();
-          bufferContext.drawImage(canvas, 0, 0);
+          rollDeg += (rollTarget - rollDeg) * .2;
+          const scale = Number(zoom.value) / 100;
+          const angle = rollDeg * Number(roll.value) / 100 * Math.PI / 180;
+
+          cam1.c.save();
+          cam1.c.filter = filterFor(1);
+          drawVideoCover(cam1.c, width, height);
+          cam1.c.restore();
+
+          feedbackStage(cam2, prev2, cam1, filterFor(2), Number(mix[2].value) / 100, scale, angle, width, height);
+          feedbackStage(cam3, prev3, cam2, filterFor(3), Number(mix[3].value) / 100, scale, 0, width, height);
+
+          ctx.drawImage(cam3.el, 0, 0, width, height);
           hasFrame = true;
           animationFrame = requestAnimationFrame(render);
         }
@@ -417,6 +477,25 @@
           hasFrame = false;
         }
 
+        function onOrientation(event) {
+          if (event.gamma == null) return;
+          const portrait = !window.matchMedia("(orientation: landscape)").matches;
+          rollTarget = portrait ? event.gamma : event.beta;
+        }
+
+        async function enableRoll() {
+          try {
+            if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+              if (await DeviceOrientationEvent.requestPermission() !== "granted") return false;
+            }
+            window.removeEventListener("deviceorientation", onOrientation);
+            window.addEventListener("deviceorientation", onOrientation);
+            return true;
+          } catch {
+            return false;
+          }
+        }
+
         async function startCamera() {
           if (!navigator.mediaDevices?.getUserMedia) {
             setStatus("Camera access needs a recent browser and a secure HTTPS page.", true);
@@ -425,6 +504,7 @@
           cameraButton.disabled = true;
           cameraButtonLabel.textContent = "Opening camera…";
           setStatus("Waiting for camera permission…");
+          const rollOk = await enableRoll();
           try {
             stream = await navigator.mediaDevices.getUserMedia({
               audio: false,
@@ -438,7 +518,7 @@
             cameraButtonLabel.textContent = "Stop camera";
             livePill.dataset.state = "live";
             liveLabel.textContent = "Live";
-            setStatus(recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Make something you like.");
+            setStatus((recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Tilt your device to roll cam 2.") + (rollOk ? "" : " Roll sensor unavailable."));
             hasFrame = false;
             render();
           } catch (error) {
@@ -525,9 +605,12 @@
           else startRecording();
         });
 
-        echo.addEventListener("input", () => { values.echo.textContent = `${echo.value}%`; });
-        zoom.addEventListener("input", () => { values.zoom.textContent = `${zoom.value}%`; });
-        hue.addEventListener("input", () => { values.hue.textContent = `${hue.value}°`; });
+        const bind = (el, out, fmt) => el.addEventListener("input", () => { out.textContent = fmt(el.value); });
+        bind(mix[2], $("#mix2Value"), v => `${v}%`);
+        bind(mix[3], $("#mix3Value"), v => `${v}%`);
+        bind(zoom, $("#zoomValue"), v => `${v}%`);
+        bind(roll, $("#rollValue"), v => `${v}%`);
+        [1, 2, 3].forEach(n => bind(hues[n], $(`#hue${n}Value`), v => `${v}°`));
         new ResizeObserver(resizeCanvas).observe(stage);
         window.addEventListener("pagehide", () => {
           if (recording?.state === "recording") recording.stop();
