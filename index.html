@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101116">
+    <meta name="description" content="A pocket-sized live camera feedback studio.">
+    <link rel="icon" href="data:,">
+    <title>Loop — Camera Feedback Studio</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #101116;
+        color: #f5f4f1;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --muted: #a4a4b0;
+        --line: rgba(255, 255, 255, .12);
+        --panel: rgba(25, 26, 34, .94);
+        --lime: #d3ff6a;
+      }
+
+      * { box-sizing: border-box; }
+
+      body {
+        min-width: 320px;
+        min-height: 100svh;
+        margin: 0;
+        background:
+          radial-gradient(ellipse at 50% -18%, rgba(107, 86, 148, .22), transparent 55%),
+          #101116;
+      }
+
+      button, input { font: inherit; }
+      button { color: inherit; }
+
+      .app {
+        width: min(100%, 560px);
+        min-height: 100svh;
+        margin: 0 auto;
+        padding: max(18px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 48px;
+        margin-bottom: 18px;
+      }
+
+      .brand { display: flex; align-items: center; gap: 11px; }
+      .brand-mark {
+        width: 35px;
+        height: 35px;
+        display: grid;
+        place-items: center;
+        border-radius: 12px;
+        background: var(--lime);
+        color: #17190f;
+      }
+      .brand-mark svg { width: 19px; height: 19px; }
+      .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.03em; }
+      .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+
+      .live-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 11px;
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 650;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+      }
+      .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #777984; }
+      .live-pill[data-state="live"] { color: var(--lime); border-color: rgba(211, 255, 106, .28); }
+      .live-pill[data-state="live"] .live-dot { background: var(--lime); box-shadow: 0 0 12px var(--lime); }
+      .live-pill[data-state="recording"] { color: #ff777d; border-color: rgba(255, 119, 125, .35); }
+      .live-pill[data-state="recording"] .live-dot { background: #ff626b; animation: pulse 1.1s infinite; }
+
+      @keyframes pulse { 50% { opacity: .35; } }
+
+      main { flex: 1; display: flex; flex-direction: column; }
+
+      .intro { margin: 0 0 17px; }
+      h1 { margin: 0; font-size: clamp(24px, 7vw, 31px); line-height: 1.1; letter-spacing: -.055em; }
+      .intro p { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+      .stage {
+        position: relative;
+        isolation: isolate;
+        flex: 1 1 auto;
+        min-height: min(34svh, 400px);
+        max-height: 560px;
+        overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, .13);
+        border-radius: 25px;
+        background:
+          radial-gradient(ellipse at center, rgba(91, 87, 116, .2), transparent 65%),
+          #171820;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
+      }
+      #output { position: relative; z-index: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+      .stage-placeholder {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        padding: 30px;
+        text-align: center;
+      }
+      .placeholder-content { max-width: 270px; }
+      .camera-glyph {
+        width: 58px;
+        height: 58px;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 17px;
+        border: 1px solid rgba(255, 255, 255, .13);
+        border-radius: 20px;
+        background: rgba(255, 255, 255, .05);
+        color: var(--lime);
+      }
+      .camera-glyph svg { width: 25px; height: 25px; }
+      .placeholder-content strong { display: block; font-size: 16px; }
+      .placeholder-content p { margin: 7px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      #camera { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+      .stage-actions {
+        position: absolute;
+        z-index: 2;
+        top: 13px;
+        left: 13px;
+        right: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .stage-tag {
+        padding: 7px 10px;
+        border: 1px solid rgba(255, 255, 255, .13);
+        border-radius: 99px;
+        background: rgba(10, 11, 15, .55);
+        backdrop-filter: blur(12px);
+        color: rgba(255, 255, 255, .84);
+        font-size: 10px;
+        font-weight: 650;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+      }
+      .icon-button {
+        width: 39px;
+        height: 39px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid rgba(255, 255, 255, .15);
+        border-radius: 50%;
+        background: rgba(10, 11, 15, .6);
+        backdrop-filter: blur(12px);
+        cursor: pointer;
+      }
+      .icon-button svg { width: 18px; height: 18px; }
+      .icon-button:disabled { opacity: .4; cursor: default; }
+
+      .controls {
+        margin-top: 15px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: var(--panel);
+      }
+      .controls-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+      .controls-heading strong { font-size: 13px; }
+      .controls-heading span { color: var(--muted); font-size: 11px; }
+      .slider-row + .slider-row { margin-top: 13px; }
+      .slider-label { display: flex; justify-content: space-between; margin-bottom: 8px; color: #d6d5dc; font-size: 11px; }
+      .slider-value { color: var(--muted); font-variant-numeric: tabular-nums; }
+      input[type="range"] {
+        display: block;
+        width: 100%;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--lime);
+        cursor: pointer;
+      }
+
+      .button-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 15px; }
+      .primary-button, .record-button {
+        min-height: 50px;
+        border: 0;
+        border-radius: 15px;
+        font-size: 13px;
+        font-weight: 750;
+        cursor: pointer;
+        transition: transform .15s ease, opacity .15s ease, background .15s ease;
+      }
+      .primary-button:active, .record-button:active, .icon-button:active { transform: scale(.98); }
+      .primary-button {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        background: var(--lime);
+        color: #17190f;
+      }
+      .primary-button svg { width: 18px; height: 18px; }
+      .primary-button:disabled, .record-button:disabled { opacity: .45; cursor: default; }
+      .record-button {
+        min-width: 108px;
+        padding: 0 15px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, .06);
+        color: #f5f4f1;
+      }
+      .record-button.is-recording { border-color: rgba(255, 98, 107, .5); color: #ff9297; }
+      .record-indicator { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff626b; }
+      .status { min-height: 18px; margin: 10px 2px 0; color: var(--muted); font-size: 11px; line-height: 1.5; text-align: center; }
+      .status[data-error="true"] { color: #ff9297; }
+
+      footer { padding-top: 12px; color: #777984; font-size: 10px; line-height: 1.45; text-align: center; }
+
+      @media (max-height: 720px) and (min-width: 430px) {
+        .stage { min-height: 330px; }
+      }
+      @media (max-width: 380px) {
+        .app { padding-right: 14px; padding-left: 14px; }
+        .stage { min-height: 34svh; }
+        .controls { padding: 14px; }
+        .record-button { min-width: 98px; padding: 0 10px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header>
+        <div class="brand" aria-label="Loop camera feedback studio">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A8 8 0 0 1 18 6l2 2"/><path d="M20 4v4h-4"/><path d="M20 15.5A8 8 0 0 1 6 18l-2-2"/><path d="M4 20v-4h4"/></svg>
+          </div>
+          <div><div class="brand-name">LOOP</div><div class="brand-caption">Camera feedback studio</div></div>
+        </div>
+        <div class="live-pill" id="livePill" data-state="off" aria-live="polite"><span class="live-dot"></span><span id="liveLabel">Camera off</span></div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <h1>Make a little<br>visual feedback.</h1>
+          <p>Point your camera. Shape the loop. Save a clip right here.</p>
+        </section>
+
+        <section class="stage" id="stage" aria-label="Camera preview">
+          <canvas id="output" aria-label="Live camera feedback preview"></canvas>
+          <video id="camera" autoplay muted playsinline></video>
+          <div class="stage-placeholder" id="placeholder">
+            <div class="placeholder-content">
+              <div class="camera-glyph" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 5h-4L8.5 7H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.5L14 5Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              </div>
+              <strong>Your camera, reimagined.</strong>
+              <p>Start the camera and allow access when your browser asks. Your video stays on this device.</p>
+            </div>
+          </div>
+          <div class="stage-actions">
+            <span class="stage-tag">Live canvas</span>
+            <button class="icon-button" id="flipButton" type="button" aria-label="Switch camera" title="Switch camera" disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-3"/><path d="M3 12a6 6 0 0 1 10-4"/><path d="M13 5v3h-3"/><path d="M21 12a6 6 0 0 1-10 4"/><path d="M11 19v-3h3"/></svg>
+            </button>
+          </div>
+        </section>
+
+        <section class="controls" aria-label="Feedback controls">
+          <div class="controls-heading"><strong>Shape your loop</strong><span>Changes are instant</span></div>
+          <div class="slider-row">
+            <label class="slider-label" for="echo"><span>Feedback</span><span class="slider-value" id="echoValue">62%</span></label>
+            <input id="echo" type="range" min="0" max="90" value="62" aria-label="Feedback amount">
+          </div>
+          <div class="slider-row">
+            <label class="slider-label" for="zoom"><span>Loop scale</span><span class="slider-value" id="zoomValue">106%</span></label>
+            <input id="zoom" type="range" min="100" max="118" value="106" aria-label="Loop scale">
+          </div>
+          <div class="slider-row">
+            <label class="slider-label" for="hue"><span>Color shift</span><span class="slider-value" id="hueValue">0°</span></label>
+            <input id="hue" type="range" min="0" max="360" value="0" aria-label="Color shift">
+          </div>
+          <div class="button-row">
+            <button class="primary-button" id="cameraButton" type="button">
+              <svg id="cameraButtonIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 10 5-3v10l-5-3"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg>
+              <span id="cameraButtonLabel">Start camera</span>
+            </button>
+            <button class="record-button" id="recordButton" type="button" disabled><span class="record-indicator"></span><span id="recordLabel">Record</span></button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite">For camera access, open this page over HTTPS.</p>
+        </section>
+      </main>
+
+      <footer>Your camera feed is processed on your device and never uploaded.</footer>
+    </div>
+
+    <script>
+      (() => {
+        const video = document.querySelector("#camera");
+        const canvas = document.querySelector("#output");
+        const ctx = canvas.getContext("2d", { alpha: false });
+        const stage = document.querySelector("#stage");
+        const placeholder = document.querySelector("#placeholder");
+        const cameraButton = document.querySelector("#cameraButton");
+        const cameraButtonLabel = document.querySelector("#cameraButtonLabel");
+        const flipButton = document.querySelector("#flipButton");
+        const recordButton = document.querySelector("#recordButton");
+        const recordLabel = document.querySelector("#recordLabel");
+        const status = document.querySelector("#status");
+        const livePill = document.querySelector("#livePill");
+        const liveLabel = document.querySelector("#liveLabel");
+        const echo = document.querySelector("#echo");
+        const zoom = document.querySelector("#zoom");
+        const hue = document.querySelector("#hue");
+        const values = {
+          echo: document.querySelector("#echoValue"),
+          zoom: document.querySelector("#zoomValue"),
+          hue: document.querySelector("#hueValue")
+        };
+        let stream = null;
+        let facingMode = "user";
+        let animationFrame = 0;
+        let recording = null;
+        let chunks = [];
+        let buffer = document.createElement("canvas");
+        let bufferContext = buffer.getContext("2d");
+        let hasFrame = false;
+
+        function setStatus(message, isError = false) {
+          status.textContent = message;
+          status.dataset.error = String(isError);
+        }
+
+        function resizeCanvas() {
+          const bounds = stage.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+          const width = Math.max(1, Math.round(bounds.width * dpr));
+          const height = Math.max(1, Math.round(bounds.height * dpr));
+          if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            buffer.width = width;
+            buffer.height = height;
+            hasFrame = false;
+          }
+        }
+
+        function drawVideoCover(target, width, height) {
+          const sourceWidth = video.videoWidth;
+          const sourceHeight = video.videoHeight;
+          if (!sourceWidth || !sourceHeight) return;
+          const scale = Math.max(width / sourceWidth, height / sourceHeight);
+          const cropWidth = width / scale;
+          const cropHeight = height / scale;
+          const sx = (sourceWidth - cropWidth) / 2;
+          const sy = (sourceHeight - cropHeight) / 2;
+          target.save();
+          if (facingMode === "user") {
+            target.translate(width, 0);
+            target.scale(-1, 1);
+          }
+          target.drawImage(video, sx, sy, cropWidth, cropHeight, 0, 0, width, height);
+          target.restore();
+        }
+
+        function render() {
+          if (!stream) return;
+          resizeCanvas();
+          const width = canvas.width;
+          const height = canvas.height;
+          if (hasFrame) {
+            const amount = Number(echo.value) / 100;
+            ctx.save();
+            ctx.globalAlpha = amount;
+            ctx.translate(width / 2, height / 2);
+            const scale = Number(zoom.value) / 100;
+            ctx.scale(scale, scale);
+            ctx.drawImage(buffer, -width / 2, -height / 2, width, height);
+            ctx.restore();
+          } else {
+            ctx.fillStyle = "#171820";
+            ctx.fillRect(0, 0, width, height);
+          }
+          ctx.save();
+          ctx.globalAlpha = hasFrame ? .72 : 1;
+          ctx.filter = `hue-rotate(${hue.value}deg)`;
+          drawVideoCover(ctx, width, height);
+          ctx.restore();
+          bufferContext.drawImage(canvas, 0, 0);
+          hasFrame = true;
+          animationFrame = requestAnimationFrame(render);
+        }
+
+        function stopStream() {
+          cancelAnimationFrame(animationFrame);
+          if (stream) stream.getTracks().forEach(track => track.stop());
+          stream = null;
+          video.srcObject = null;
+          placeholder.hidden = false;
+          flipButton.disabled = true;
+          recordButton.disabled = true;
+          cameraButtonLabel.textContent = "Start camera";
+          livePill.dataset.state = "off";
+          liveLabel.textContent = "Camera off";
+          canvas.getContext("2d").clearRect(0, 0, canvas.width, canvas.height);
+          hasFrame = false;
+        }
+
+        async function startCamera() {
+          if (!navigator.mediaDevices?.getUserMedia) {
+            setStatus("Camera access needs a recent browser and a secure HTTPS page.", true);
+            return;
+          }
+          cameraButton.disabled = true;
+          cameraButtonLabel.textContent = "Opening camera…";
+          setStatus("Waiting for camera permission…");
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              audio: false,
+              video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 1280 } }
+            });
+            video.srcObject = stream;
+            await video.play();
+            placeholder.hidden = true;
+            flipButton.disabled = false;
+            recordButton.disabled = !canvas.captureStream || !window.MediaRecorder;
+            cameraButtonLabel.textContent = "Stop camera";
+            livePill.dataset.state = "live";
+            liveLabel.textContent = "Live";
+            setStatus(recordButton.disabled ? "Camera is ready. Recording isn't supported by this browser." : "Camera is live. Make something you like.");
+            hasFrame = false;
+            render();
+          } catch (error) {
+            stopStream();
+            const messages = {
+              NotAllowedError: "Camera permission was blocked. Allow camera access in your browser settings, then try again.",
+              NotFoundError: "No camera was found on this device.",
+              NotReadableError: "The camera is already in use by another app."
+            };
+            setStatus(messages[error.name] || "Couldn't open the camera. Check browser permissions and try again.", true);
+          } finally {
+            cameraButton.disabled = false;
+          }
+        }
+
+        function stopRecording() {
+          if (!recording || recording.state === "inactive") return;
+          recording.stop();
+          recordButton.disabled = true;
+          recordLabel.textContent = "Saving…";
+        }
+
+        function startRecording() {
+          if (!stream || !window.MediaRecorder) return;
+          try {
+            const recordingStream = canvas.captureStream(30);
+            const mimeType = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4"]
+              .find(type => MediaRecorder.isTypeSupported(type));
+            recording = new MediaRecorder(recordingStream, mimeType ? { mimeType } : undefined);
+            chunks = [];
+            recording.ondataavailable = event => {
+              if (event.data.size) chunks.push(event.data);
+            };
+            recording.onstop = () => {
+              const blob = new Blob(chunks, { type: recording.mimeType || "video/webm" });
+              const url = URL.createObjectURL(blob);
+              const link = document.createElement("a");
+              link.href = url;
+              const extension = blob.type.includes("mp4") ? "mp4" : "webm";
+              link.download = `loop-${new Date().toISOString().replace(/[:.]/g, "-")}.${extension}`;
+              document.body.append(link);
+              link.click();
+              link.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 60_000);
+              recording.stream.getTracks().forEach(track => track.stop());
+              recording = null;
+              recordButton.classList.remove("is-recording");
+              recordLabel.textContent = "Record";
+              recordButton.disabled = !stream;
+              livePill.dataset.state = stream ? "live" : "off";
+              liveLabel.textContent = stream ? "Live" : "Camera off";
+              setStatus("Clip saved to your device.");
+            };
+            recording.start();
+            recordButton.classList.add("is-recording");
+            recordLabel.textContent = "Stop & save";
+            livePill.dataset.state = "recording";
+            liveLabel.textContent = "Recording";
+            setStatus("Recording the feedback canvas. Tap Stop & save when you're done.");
+          } catch {
+            setStatus("Couldn't start recording in this browser.", true);
+          }
+        }
+
+        cameraButton.addEventListener("click", () => {
+          if (stream) {
+            if (recording?.state === "recording") stopRecording();
+            stopStream();
+            setStatus("Camera stopped. Your video was not uploaded.");
+          } else {
+            startCamera();
+          }
+        });
+
+        flipButton.addEventListener("click", async () => {
+          if (!stream) return;
+          facingMode = facingMode === "user" ? "environment" : "user";
+          stopStream();
+          await startCamera();
+        });
+
+        recordButton.addEventListener("click", () => {
+          if (recording?.state === "recording") stopRecording();
+          else startRecording();
+        });
+
+        echo.addEventListener("input", () => { values.echo.textContent = `${echo.value}%`; });
+        zoom.addEventListener("input", () => { values.zoom.textContent = `${zoom.value}%`; });
+        hue.addEventListener("input", () => { values.hue.textContent = `${hue.value}°`; });
+        new ResizeObserver(resizeCanvas).observe(stage);
+        window.addEventListener("pagehide", () => {
+          if (recording?.state === "recording") recording.stop();
+          stopStream();
+        });
+      })();
+    </script>
+  </body>
+</html>
