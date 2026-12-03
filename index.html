@@ -365,6 +365,10 @@
             <svg id="wireDiagram" viewBox="0 0 300 130" role="img" aria-label="Camera wiring diagram"></svg>
           </div>
           <div class="slider-row wire-row">
+            <span class="slider-label"><span>Rotation sensitivity</span><span class="slider-value" id="rollValue">150%</span></span>
+            <input id="rollSens" type="range" min="0" max="400" value="150" aria-label="Rotation sensitivity">
+          </div>
+          <div class="slider-row wire-row">
             <span class="slider-label"><span>Display shows</span></span>
             <select id="display" aria-label="Display output"><option value="1">Cam 1 out</option><option value="2">Cam 2 out</option><option value="3" selected>Cam 3 out</option></select>
           </div>
@@ -395,7 +399,7 @@
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
         const ROLL_SENSITIVITY = .5;
-        const ROLL_PER_FRAME = .1;
+        const rollSens = $("#rollSens");
         const displaySel = $("#display");
         const stageTag = $("#stageTag");
         const zoom = $("#zoom");
@@ -575,7 +579,6 @@
             cam1src.value = key;
             cam1src.dataset.last = key;
             syncSourceButtons();
-            balanceLoop();
           });
           sourceBar.insertBefore(button, sourceBar.querySelector("[data-upload]"));
         }
@@ -622,7 +625,6 @@
             imageFile.click();
           } else {
             cam1src.dataset.last = cam1src.value;
-            balanceLoop();
           }
           syncSourceButtons();
         });
@@ -670,7 +672,7 @@
           const height = canvas.height;
           rollDeg += (rollTarget - rollDeg) * .2;
           // The rotation repeats every frame in a feedback loop, so only a fraction of the tilt is applied per frame
-          const angle = Math.sign(rollDeg) * Math.max(Math.abs(rollDeg) - 2, 0) * ROLL_SENSITIVITY * ROLL_PER_FRAME * Math.PI / 180;
+          const angle = Math.sign(rollDeg) * Math.max(Math.abs(rollDeg) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -800,45 +802,6 @@
             svg += `<rect x="208" y="${y - 22}" width="80" height="44" rx="7" fill="#1c1d26" stroke="#555"/><text x="248" y="${y + 4}" fill="#eee" font-size="10" text-anchor="middle">Cam ${k} in</text>`;
           });
           $("#wireDiagram").innerHTML = svg;
-          updateLongevity();
-        }
-
-        function loopMatrix(g23) {
-          const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-          if (cam1src.value === "cam3") M[0][2] = gainOf(level1);
-          [2, 3].forEach(k => {
-            const weights = weightsFor(k);
-            wires[k].forEach(({ src }, i) => {
-              const from = Number(src.value);
-              if (from) M[k - 1][from - 1] += weights[i] * (g23 ?? gainOf(gains[k]));
-            });
-          });
-          return M;
-        }
-
-        function loopRadius(M) {
-          let x = [1, 1, 1], log = 0;
-          const steps = 300;
-          for (let t = 0; t < steps; t++) {
-            x = M.map(row => row[0] * x[0] + row[1] * x[1] + row[2] * x[2]);
-            const n = Math.max(...x);
-            if (n === 0) return 0;
-            log += Math.log(n);
-            x = x.map(v => v / n);
-          }
-          return Math.exp(log / steps);
-        }
-
-        // Pick the Cam 2/3 gain (Cam 1 gain stays as set) that makes the Cam 3 -> Cam 1 loop neither grow nor fade
-        function balanceLoop() {
-          if (cam1src.value !== "cam3") return;
-          let lo = 0, hi = 3;
-          if (loopRadius(loopMatrix(hi)) < 1) lo = hi;
-          else for (let i = 0; i < 30; i++) {
-            const mid = (lo + hi) / 2;
-            if (loopRadius(loopMatrix(mid)) < 1) lo = mid; else hi = mid;
-          }
-          gains[2].value = gains[3].value = String(Math.round(lo * 100));
           updateLongevity();
         }
 
@@ -1106,6 +1069,7 @@
         cam1src.addEventListener("change", updateLongevity);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         function syncFullscreenUI() {}
+        rollSens.addEventListener("input", () => { $("#rollValue").textContent = `${rollSens.value}%`; });
         $("#hideButton").addEventListener("click", event => {
           const hidden = stageWrap.classList.toggle("controls-hidden");
           event.currentTarget.setAttribute("aria-pressed", String(hidden));
