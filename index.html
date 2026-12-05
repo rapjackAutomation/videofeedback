@@ -347,6 +347,7 @@
         <div class="stage-top" id="stageTop"><div id="filterPanels"></div></div>
         <div class="stage-overlay" id="stageOverlay">
         <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
+        <label class="stage-slider zoom-row" title="Beam splitter: share of each input reflected as a mirrored ghost (the rest is transmitted)"><span>Splitter</span><input id="splitter" type="range" min="0" max="100" value="0" aria-label="Beam splitter reflectance"></label>
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
         <div class="wire-mix" id="wireMix">
           <div class="gain-row"><span>Gain</span>
@@ -410,6 +411,7 @@
         const displaySel = $("#display");
         const stageTag = $("#stageTag");
         const zoom = $("#zoom");
+        const splitter = $("#splitter");
         const stageWrap = $("#stageWrap");
         const fullscreenButton = $("#fullscreenButton");
         const mixes = { 2: $("#mix2"), 3: $("#mix3") };
@@ -786,15 +788,20 @@
               // A self-feedback input drifts by the joystick speed; the other input is held at the accumulated
               // offset so the image stays put when the joystick is released
               const { x: shiftX, y: shiftY } = shifts[i];
-              eachPass(weights[i] * gainOf(gains[k]), alpha => {
-                c.save();
-                c.globalAlpha = alpha;
-                if (supportsFilter) c.filter = filterFor(k);
-                c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
-                c.rotate(angle);
-                c.scale(zoomAmount, zoomAmount);
-                c.drawImage(image, -width / 2, -height / 2, width, height);
-                c.restore();
+              // Beam splitter: part of the light passes straight through, the rest reflects as a mirrored copy
+              const reflect = Number(splitter.value) / 100;
+              [[1 - reflect, 1], [reflect, -1]].forEach(([share, flip]) => {
+                if (share <= 0) return;
+                eachPass(weights[i] * gainOf(gains[k]) * share, alpha => {
+                  c.save();
+                  c.globalAlpha = alpha;
+                  if (supportsFilter) c.filter = filterFor(k);
+                  c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
+                  c.rotate(angle);
+                  c.scale(zoomAmount * flip, zoomAmount);
+                  c.drawImage(image, -width / 2, -height / 2, width, height);
+                  c.restore();
+                });
               });
             });
             c.globalCompositeOperation = "source-over";
