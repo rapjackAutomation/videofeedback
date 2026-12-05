@@ -348,7 +348,8 @@
         <div class="stage-overlay" id="stageOverlay">
         <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         <label class="stage-slider zoom-row" title="Beam splitter: share of each input reflected as a mirrored ghost (the rest is transmitted)"><span>Splitter</span><input id="splitter" type="range" min="0" max="100" value="0" aria-label="Beam splitter reflectance"></label>
-        <label class="stage-slider zoom-row" title="Beam splitter glass tilt: offsets and angles the reflected copy (double-tap to center)"><span>Tilt</span><input id="splitTilt" type="range" min="-100" max="100" value="0" aria-label="Beam splitter tilt"></label>
+        <label class="stage-slider zoom-row" title="Beam splitter glass tilt: shifts the reflected copy sideways (double-tap to center)"><span>Tilt</span><input id="splitTilt" type="range" min="-100" max="100" value="0" aria-label="Beam splitter tilt"></label>
+        <label class="stage-slider zoom-row" title="Rotates the reflected copy (double-tap to center)"><span>Reflect</span><input id="splitAngle" type="range" min="-180" max="180" value="0" aria-label="Beam splitter reflection rotation"></label>
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
         <div class="wire-mix" id="wireMix">
           <div class="gain-row"><span>Gain</span>
@@ -414,6 +415,7 @@
         const zoom = $("#zoom");
         const splitter = $("#splitter");
         const splitTilt = $("#splitTilt");
+        const splitAngle = $("#splitAngle");
         const stageWrap = $("#stageWrap");
         const fullscreenButton = $("#fullscreenButton");
         const mixes = { 2: $("#mix2"), 3: $("#mix3") };
@@ -801,8 +803,8 @@
                   if (supportsFilter) c.filter = filterFor(k);
                   c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
                   c.rotate(angle);
-                  // A tilted glass shifts and angles only the reflected copy
-                  if (flip < 0) { c.translate(tilt * width * .2, 0); c.rotate(tilt * .15); }
+                  // A tilted glass shifts and rotates only the reflected copy
+                  if (flip < 0) { c.translate(tilt * width * .2, 0); c.rotate(Number(splitAngle.value) * Math.PI / 180); }
                   c.scale(zoomAmount * flip, zoomAmount);
                   c.drawImage(image, -width / 2, -height / 2, width, height);
                   c.restore();
@@ -1105,6 +1107,7 @@
         });
         sourceBar.append(recenter);
         splitTilt.addEventListener("dblclick", () => { splitTilt.value = "0"; });
+        splitAngle.addEventListener("dblclick", () => { splitAngle.value = "0"; });
         rotSlider.addEventListener("dblclick", () => { rotSlider.value = "0"; });
 
         // Demo: random-walk the controls toward new targets until stopped
