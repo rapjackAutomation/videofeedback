@@ -898,19 +898,41 @@
           try { screen.orientation?.lock?.("portrait")?.catch(() => {}); } catch {}
         }
 
-        function listenForRoll() {
-          window.removeEventListener("deviceorientation", onOrientation);
-          window.addEventListener("deviceorientation", onOrientation);
+        let orientationSeen = false;
+        function onMotion(event) {
+          // Fallback when deviceorientation delivers nothing: read gravity from the accelerometer
+          if (orientationSeen) return;
+          const g = event.accelerationIncludingGravity;
+          if (!g || g.x == null || g.y == null) return;
+          const screenAngle = screen.orientation?.angle ?? window.orientation ?? 0;
+          const tilt = Math.atan2(g.x, g.y) * 180 / Math.PI - screenAngle;
+          uprightTarget = ((tilt + 540) % 360) - 180;
+          rollTarget = -uprightTarget;
         }
 
-        // iOS only allows motion access from a user gesture, so ask on the first tap there.
+        function listenForRoll() {
+          window.removeEventListener("deviceorientation", onOrientation);
+          window.removeEventListener("devicemotion", onMotion);
+          window.addEventListener("deviceorientation", e => { if (e.gamma != null) orientationSeen = true; });
+          window.addEventListener("deviceorientation", onOrientation);
+          window.addEventListener("devicemotion", onMotion);
+        }
+
+        // iOS only allows motion access from a click/touchend gesture (not pointerdown), so keep asking until granted.
         function enableRoll() {
           if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
-            window.addEventListener("pointerdown", async () => {
+            let done = false;
+            const ask = async () => {
+              if (done) return;
               try {
-                if (await DeviceOrientationEvent.requestPermission() === "granted") listenForRoll();
+                if (await DeviceOrientationEvent.requestPermission() === "granted") {
+                  done = true;
+                  listenForRoll();
+                  ["click", "touchend"].forEach(t => window.removeEventListener(t, ask));
+                }
               } catch {}
-            }, { once: true });
+            };
+            ["click", "touchend"].forEach(t => window.addEventListener(t, ask));
           } else {
             listenForRoll();
           }
