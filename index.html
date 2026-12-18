@@ -224,6 +224,8 @@
       .joy { position: absolute; z-index: 3; width: 84px; height: 84px; border: 1px solid rgba(255,255,255,.25); border-radius: 50%; background: rgba(10,11,15,.45); backdrop-filter: blur(8px); touch-action: none; user-select: none; }
       .joy::before { content: attr(data-label); position: absolute; inset: 3px 0 auto; text-align: center; color: rgba(255,255,255,.6); font-size: 9px; letter-spacing: .06em; pointer-events: none; }
       .joy-knob { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--lime); box-shadow: 0 2px 8px rgba(0,0,0,.5); pointer-events: none; }
+      .rot { position: absolute; z-index: 3; left: 10px; width: 84px; top: calc(var(--top-h, 0px) + 150px); bottom: calc(var(--overlay-h, 0px) + 100px); display: flex; flex-direction: column; align-items: center; gap: 4px; color: rgba(255,255,255,.7); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 1px 3px #000; touch-action: none; }
+      .rot input { flex: 1; min-height: 0; width: 30px; writing-mode: vertical-lr; direction: rtl; }
       .joy[data-corner="tl"] { top: calc(var(--top-h, 0px) + 60px); left: 10px; } .joy[data-corner="tr"] { top: calc(var(--top-h, 0px) + 60px); right: 10px; }
       .joy[data-corner="bl"] { bottom: calc(var(--overlay-h, 0px) + 10px); left: 10px; } .joy[data-corner="br"] { bottom: calc(var(--overlay-h, 0px) + 10px); right: 10px; }
       .stage-top { position: absolute; z-index: 4; left: 0; right: 0; top: 54px; padding: 0 12px; pointer-events: none; }
@@ -324,6 +326,7 @@
         <div class="stage-wrap" id="stageWrap">
         <section class="stage" id="stage" aria-label="Camera preview">
           <canvas id="output" aria-label="Live camera feedback preview"></canvas>
+          <label class="rot" title="Rotation (double-tap to center)"><span>Rotate</span><input id="rotSlider" type="range" min="-40" max="40" value="0" aria-label="Rotation of cam 2 and cam 3 inputs"></label>
           <video id="camera" autoplay muted playsinline></video>
           <div class="stage-actions">
             <span class="stage-tag" id="stageTag">Cam 3 out</span>
@@ -521,6 +524,7 @@
         const cam1 = makeLayer(), cam2 = makeLayer(), cam3 = makeLayer();
         const prev1 = makeLayer(), prev2 = makeLayer(), prev3 = makeLayer();
         const layers = [cam1, cam2, cam3, prev1, prev2, prev3];
+        const rotSlider = $("#rotSlider");
         let rollDeg = 0, rollTarget = 0;
         let uprightDeg = 0, uprightTarget = 0;
         let stream = null;
@@ -682,7 +686,7 @@
           rollDeg += (rollTarget - rollDeg) * .2;
           uprightDeg += (((uprightTarget - uprightDeg + 540) % 360) - 180) * .35;
           // The rotation repeats every frame in a feedback loop, so only a fraction of the tilt is applied per frame
-          const angle = Math.sign(rollDeg) * Math.max(Math.abs(rollDeg) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
+          const angle = Math.sign(rollDeg + Number(rotSlider.value)) * Math.max(Math.abs(rollDeg + Number(rotSlider.value)) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -1123,6 +1127,7 @@
           joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; joyOffset[j.id].reset = true; j.place(); });
         });
         sourceBar.append(recenter);
+        rotSlider.addEventListener("dblclick", () => { rotSlider.value = "0"; });
         splitTilt.addEventListener("dblclick", () => { splitTilt.value = "0"; });
 
         // Demo: random-walk the controls toward new targets until stopped
@@ -1157,7 +1162,7 @@
         function demoPick(now) {
           demoTarget = {
             zoom: rand(96, 114), mix2: rand(25, 75), mix3: rand(25, 75), gain2: rand(98, 108), gain3: rand(98, 108),
-            joys: Object.fromEntries(joys.map(j => [j.id, { x: rand(-1, 1) * .8, y: rand(-1, 1) * .8 }]))
+            roll: rand(-40, 40), joys: Object.fromEntries(joys.map(j => [j.id, { x: rand(-1, 1) * .8, y: rand(-1, 1) * .8 }]))
           };
           [1, 2, 3].forEach(n => {
             if (Math.random() > .35) return;
@@ -1188,6 +1193,7 @@
           approach(mixes[3], demoTarget.mix3, .03);
           approach(gains[2], demoTarget.gain2 * gainBias, .1);
           approach(gains[3], demoTarget.gain3 * gainBias, .1);
+          approach(rotSlider, demoTarget.roll, .03);
           joys.forEach(j => {
             const target = demoTarget.joys[j.id];
             joyPos[j.id].x += (target.x - joyPos[j.id].x) * .05;
@@ -1211,6 +1217,7 @@
           } else {
             clearInterval(demoTimer);
             demoTimer = null;
+            rotSlider.value = "0";
             joys.forEach(j => { joyPos[j.id].x = joyPos[j.id].y = 0; j.place(); });
           }
           demoButton.setAttribute("aria-pressed", String(on));
