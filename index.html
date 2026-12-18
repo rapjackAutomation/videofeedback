@@ -345,7 +345,6 @@
         <div class="stage-overlay" id="stageOverlay">
         <label class="stage-slider zoom-row"><span>Zoom</span><input id="zoom" type="range" min="20" max="160" value="106" aria-label="Zoom of cam 2 and cam 3 inputs"></label>
         <label class="stage-slider zoom-row" title="Beam splitter: share of each input reflected as a mirrored ghost (the rest is transmitted)"><span>Splitter</span><input id="splitter" type="range" min="0" max="100" value="0" aria-label="Beam splitter reflectance"></label>
-        <label class="stage-slider zoom-row" title="Beam splitter glass tilt: offsets and angles the reflected copy (double-tap to center)"><span>Tilt</span><input id="splitTilt" type="range" min="-100" max="100" value="0" aria-label="Beam splitter tilt"></label>
         <div class="source-bar" id="sourceBar" aria-label="Cam 1 source"></div>
         <div class="wire-mix" id="wireMix">
           <div class="gain-row"><span>Gain</span>
@@ -369,10 +368,6 @@
           <div class="controls-heading"><strong>Wiring</strong><span>Inputs are added together</span></div>
           <div class="wire-editor">
             <svg id="wireDiagram" viewBox="0 0 300 130" role="img" aria-label="Camera wiring diagram"></svg>
-          </div>
-          <div class="slider-row wire-row">
-            <span class="slider-label"><span>Rotation sensitivity</span><span class="slider-value" id="rollValue">150%</span></span>
-            <input id="rollSens" type="range" min="0" max="400" value="150" aria-label="Rotation sensitivity">
           </div>
           <div class="slider-row wire-row">
             <span class="slider-label"><span>Display shows</span></span>
@@ -404,13 +399,10 @@
         const livePill = document.querySelector("#livePill");
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
-        const ROLL_SENSITIVITY = 1.5;
-        const rollSens = $("#rollSens");
         const displaySel = $("#display");
         const stageTag = $("#stageTag");
         const zoom = $("#zoom");
         const splitter = $("#splitter");
-        const splitTilt = $("#splitTilt");
         const stageWrap = $("#stageWrap");
         const fullscreenButton = $("#fullscreenButton");
         const mixes = { 2: $("#mix2"), 3: $("#mix3") };
@@ -543,7 +535,6 @@
           c.fillRect(-128, -128, width + 128, height + 128);
           c.restore();
         }
-        let rollDeg = 0, rollTarget = 0;
         let uprightDeg = 0, uprightTarget = 0;
         let stream = null;
         let facingMode = "user";
@@ -701,10 +692,7 @@
           resizeCanvas();
           const width = canvas.width;
           const height = canvas.height;
-          rollDeg += (rollTarget - rollDeg) * .2;
           uprightDeg += (((uprightTarget - uprightDeg + 540) % 360) - 180) * .35;
-          // The rotation repeats every frame in a feedback loop, so only a fraction of the tilt is applied per frame
-          const angle = Math.sign(rollDeg) * Math.max(Math.abs(rollDeg) - 2, 0) * ROLL_SENSITIVITY * .1 * (Number(rollSens.value) / 100) * Math.PI / 180;
           const zoomAmount = Number(zoom.value) / 100;
 
           prev1.c.drawImage(cam1.el, 0, 0);
@@ -770,10 +758,8 @@
             c.fillRect(0, 0, width, height);
             c.globalCompositeOperation = "lighter";
             const weights = weightsFor(k);
-            // A self-feedback input drifts at the joystick speed; its partner input is held at the accumulated
-            // offset, so the image stays put once the joystick is released
+            // Only a camera's own feedback input drifts (up/down) before it is summed with the other input
             const shifts = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
-            const held = { x: 0, y: 0 };
             let spin = 0;
             wires[k].forEach(({ src }, i) => {
               if (Number(src.value) !== k) return;
@@ -790,12 +776,6 @@
                 offset.x += shifts[i].x;
                 offset.y += shifts[i].y;
               }
-              held.x = offset.x;
-              held.y = offset.y;
-            });
-            const selfCount = wires[k].filter(({ src }) => Number(src.value) === k).length;
-            if (selfCount === 1) wires[k].forEach(({ src }, i) => {
-              if (Number(src.value) !== k) { shifts[i].x = held.x; shifts[i].y = held.y; }
             });
             wires[k].forEach(({ src }, i) => {
               const from = Number(src.value);
@@ -807,12 +787,9 @@
                 applyMatrix(x, matrixFor(k));
                 image = x.canvas;
               }
-              // A self-feedback input drifts by the joystick speed; the other input is held at the accumulated
-              // offset so the image stays put when the joystick is released
               const { x: shiftX, y: shiftY } = shifts[i];
               // Beam splitter: part of the light passes straight through, the rest reflects as a mirrored copy
               const reflect = Number(splitter.value) / 100;
-              const tilt = Number(splitTilt.value) / 100;
               [[1 - reflect, 1], [reflect, -1]].forEach(([share, flip]) => {
                 if (share <= 0) return;
                 eachPass(weights[i] * gainOf(gains[k]) * share, alpha => {
@@ -820,8 +797,6 @@
                   c.globalAlpha = alpha;
                   if (supportsFilter) c.filter = filterFor(k);
                   c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
-                  // A tilted glass shifts and angles only the reflected copy
-                  if (flip < 0) { c.translate(tilt * width * .2, 0); c.rotate(tilt * .15); }
                   c.scale(zoomAmount * flip, zoomAmount);
                   c.drawImage(image, -width / 2, -height / 2, width, height);
                   c.restore();
@@ -830,7 +805,7 @@
             });
             c.globalCompositeOperation = "source-over";
             // Rotate the sum of this camera's inputs as one image
-            const turn = angle + spin;
+            const turn = spin;
             if (Math.abs(turn) > 1e-5) {
               const r = rotLayer[k];
               r.c.globalCompositeOperation = "copy";
@@ -920,15 +895,12 @@
 
         function onOrientation(event) {
           if (event.gamma == null) return;
-          const portrait = !window.matchMedia("(orientation: landscape)").matches;
-          if (event.beta == null) { rollTarget = portrait ? event.gamma : event.beta; return; }
+          if (event.beta == null) return;
           // Where world-up points in the screen plane, so a camera frame can be counter-rotated to stay upright
           const b = event.beta * Math.PI / 180, g = event.gamma * Math.PI / 180;
           const screenAngle = screen.orientation?.angle ?? window.orientation ?? 0;
           const tilt = Math.atan2(-Math.sin(g) * Math.cos(b), Math.sin(b)) * 180 / Math.PI - screenAngle;
           uprightTarget = ((tilt + 540) % 360) - 180;
-          // Roll follows the same gravity direction, so it keeps working when held upright or turned sideways
-          rollTarget = -uprightTarget;
         }
 
         // Works on Android Chrome (full screen only); iOS Safari doesn't allow locking.
@@ -945,7 +917,6 @@
           const screenAngle = screen.orientation?.angle ?? window.orientation ?? 0;
           const tilt = Math.atan2(g.x, g.y) * 180 / Math.PI - screenAngle;
           uprightTarget = ((tilt + 540) % 360) - 180;
-          rollTarget = -uprightTarget;
         }
 
         function listenForRoll() {
@@ -990,7 +961,7 @@
             video.srcObject = stream;
             await video.play();
             flipButton.disabled = false;
-            setStatus("Camera is live. Tilt your device sideways to rotate cams 2 and 3.");
+            setStatus("Camera is live.");
           } catch (error) {
             stopCamera();
             const messages = {
@@ -1121,12 +1092,9 @@
           };
           const move = event => {
             // Deflection is the drag distance from where the touch started, not the touch position
-            const dx = (event.clientX - down.x) / 27;
-            const dy = (event.clientY - down.y) / 27;
-            const len = Math.hypot(dx, dy) || 1;
-            const k = Math.min(1, len) / len;
-            joyPos[id].x = dx * k;
-            joyPos[id].y = dy * k;
+            const clamp = v => Math.max(-1, Math.min(1, v));
+            joyPos[id].x = clamp(down.startX + (event.clientX - down.x) / 27);
+            joyPos[id].y = clamp((event.clientY - down.y) / 27);
             place();
           };
           let down = null;
@@ -1134,13 +1102,14 @@
             if (!down) return;
             const tap = performance.now() - down.time < 300 && down.travel < 10;
             down = null;
-            joyPos[id].x = joyPos[id].y = 0;
+            // Sideways deflection stays latched so the spin continues; only up/down springs back
+            joyPos[id].y = 0;
+            if (tap) { joyPos[id].x = 0; joyOffset[id].reset = true; }
             place();
-            if (tap) joyOffset[id].reset = true;
           };
           pad.addEventListener("pointerdown", event => {
             pad.setPointerCapture(event.pointerId);
-            down = { time: performance.now(), x: event.clientX, y: event.clientY, travel: 0 };
+            down = { time: performance.now(), x: event.clientX, y: event.clientY, startX: joyPos[id].x, travel: 0 };
           });
           pad.addEventListener("pointermove", event => {
             if (!down) return;
@@ -1161,7 +1130,6 @@
           joys.forEach(j => { joyPos[j.id].x = 0; joyPos[j.id].y = 0; joyOffset[j.id].reset = true; j.place(); });
         });
         sourceBar.append(recenter);
-        splitTilt.addEventListener("dblclick", () => { splitTilt.value = "0"; });
 
         // Demo: random-walk the controls toward new targets until stopped
         const demoButton = document.createElement("button");
@@ -1272,7 +1240,6 @@
         cam1src.addEventListener("change", updateLongevity);
         const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement;
         function syncFullscreenUI() {}
-        rollSens.addEventListener("input", () => { $("#rollValue").textContent = `${rollSens.value}%`; });
         // Send the live image to a viewer page (view.html) on another device over WebRTC; controls stay here
         const tvButton = $("#tvButton");
         let tvPeer = null;
