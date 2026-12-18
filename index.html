@@ -407,7 +407,7 @@
         const livePill = document.querySelector("#livePill");
         const liveLabel = document.querySelector("#liveLabel");
         const $ = id => document.querySelector(id);
-        const ROLL_SENSITIVITY = .5;
+        const ROLL_SENSITIVITY = 1.5;
         const rollSens = $("#rollSens");
         const displaySel = $("#display");
         const stageTag = $("#stageTag");
@@ -516,6 +516,7 @@
         // Joysticks set speed; the offset they have accumulated is kept so a tap can undo it
         const joyOffset = { "2a": { x: 0, y: 0, reset: false }, "2b": { x: 0, y: 0, reset: false }, "3a": { x: 0, y: 0, reset: false }, "3b": { x: 0, y: 0, reset: false } };
         const JOY_SPEED = .006;
+        const JOY_SPIN = 1.2; // degrees per frame at full sideways deflection
         let frameMs = 1000 / 60, lastFrameTime = 0, frameCount = 0;
         const makeLayer = () => {
           const el = document.createElement("canvas");
@@ -523,8 +524,29 @@
         };
         const cam1 = makeLayer(), cam2 = makeLayer(), cam3 = makeLayer();
         const prev1 = makeLayer(), prev2 = makeLayer(), prev3 = makeLayer();
-        const layers = [cam1, cam2, cam3, prev1, prev2, prev3];
+        const rot2 = makeLayer(), rot3 = makeLayer(), rotLayer = { 2: rot2, 3: rot3 };
+        const layers = [cam1, cam2, cam3, prev1, prev2, prev3, rot2, rot3];
         const rotSlider = $("#rotSlider");
+        const noiseOn = [false, false, false];
+        const noiseTiles = Array.from({ length: 4 }, () => {
+          const el = document.createElement("canvas");
+          el.width = el.height = 128;
+          const x = el.getContext("2d"), img = x.createImageData(128, 128);
+          for (let p = 0; p < img.data.length; p += 4) { img.data[p] = img.data[p + 1] = img.data[p + 2] = Math.random() * 255; img.data[p + 3] = 255; }
+          x.putImageData(img, 0, 0);
+          return el;
+        });
+        function addNoise(c, width, height) {
+          const tile = noiseTiles[Math.floor(Math.random() * noiseTiles.length)];
+          c.save();
+          c.globalCompositeOperation = "lighter";
+          c.globalAlpha = .3;
+          c.filter = "none";
+          c.fillStyle = c.createPattern(tile, "repeat");
+          c.translate(Math.floor(Math.random() * 128), Math.floor(Math.random() * 128));
+          c.fillRect(-128, -128, width + 128, height + 128);
+          c.restore();
+        }
         let rollDeg = 0, rollTarget = 0;
         let uprightDeg = 0, uprightTarget = 0;
         let stream = null;
@@ -756,6 +778,7 @@
             // offset, so the image stays put once the joystick is released
             const shifts = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
             const held = { x: 0, y: 0 };
+            let spin = 0;
             wires[k].forEach(({ src }, i) => {
               if (Number(src.value) !== k) return;
               const joy = joyPos[`${k}${i ? "b" : "a"}`], offset = joyOffset[`${k}${i ? "b" : "a"}`];
@@ -765,7 +788,8 @@
                 offset.x = offset.y = 0;
                 offset.reset = false;
               } else {
-                shifts[i].x = Math.sign(joy.x) * Math.abs(joy.x) ** 1.5 * JOY_SPEED;
+                shifts[i].x = 0;
+                spin += Math.sign(joy.x) * Math.abs(joy.x) ** 1.5 * JOY_SPIN * Math.PI / 180;
                 shifts[i].y = Math.sign(joy.y) * Math.abs(joy.y) ** 1.5 * JOY_SPEED;
                 offset.x += shifts[i].x;
                 offset.y += shifts[i].y;
@@ -800,7 +824,6 @@
                   c.globalAlpha = alpha;
                   if (supportsFilter) c.filter = filterFor(k);
                   c.translate(width / 2 + shiftX * width, height / 2 + shiftY * height);
-                  c.rotate(angle);
                   // A tilted glass shifts and angles only the reflected copy
                   if (flip < 0) { c.translate(tilt * width * .2, 0); c.rotate(tilt * .15); }
                   c.scale(zoomAmount * flip, zoomAmount);
@@ -810,7 +833,22 @@
               });
             });
             c.globalCompositeOperation = "source-over";
+            // Rotate the sum of this camera's inputs as one image
+            const turn = angle + spin;
+            if (Math.abs(turn) > 1e-5) {
+              const r = rotLayer[k];
+              r.c.globalCompositeOperation = "copy";
+              r.c.drawImage(layer.el, 0, 0);
+              c.fillStyle = "#000";
+              c.fillRect(0, 0, width, height);
+              c.save();
+              c.translate(width / 2, height / 2);
+              c.rotate(turn);
+              c.drawImage(r.el, -width / 2, -height / 2);
+              c.restore();
+            }
           });
+          [cam1, cam2, cam3].forEach((layer, i) => { if (noiseOn[i]) addNoise(layer.c, width, height); });
 
           ctx.drawImage(current[displaySel.value], 0, 0, width, height);
           thumbs.forEach((t, i) => {
@@ -1136,6 +1174,17 @@
         demoButton.textContent = "Demo";
         demoButton.setAttribute("aria-pressed", "false");
         sourceBar.append(demoButton);
+        [1, 2, 3].forEach(n => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = `Noise ${n}`;
+          b.setAttribute("aria-pressed", "false");
+          b.addEventListener("click", () => {
+            noiseOn[n - 1] = !noiseOn[n - 1];
+            b.setAttribute("aria-pressed", String(noiseOn[n - 1]));
+          });
+          sourceBar.append(b);
+        });
         let demoTimer = null, demoTarget = null, demoNextPick = 0, demoNextSource = 0;
         const rand = (lo, hi) => lo + Math.random() * (hi - lo);
         const approach = (el, target, rate) => { el.value = String(Number(el.value) + (target - Number(el.value)) * rate); };
